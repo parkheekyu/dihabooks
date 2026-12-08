@@ -33,7 +33,7 @@ const badgeStyles: Record<string, string> = {
 
 /** 화면에 보이는 배지 문구. 따로 없으면 값 그대로 쓴다. */
 const badgeLabels: Record<string, string> = {
-  BEST_TEACHER: "Best Teacher",
+  BEST_TEACHER: "BEST TEACHER",
 };
 
 const BookCard = ({ book }: BookCardProps) => {
