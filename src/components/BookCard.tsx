@@ -16,7 +16,7 @@ export interface Book {
   salesCount?: number;
   category: string;
   image: string;
-  badge?: "BEST" | "NEW" | "TOP";
+  badge?: "BEST" | "NEW" | "TOP" | "BEST_TEACHER";
   pageCount?: number;
 }
 
@@ -28,6 +28,12 @@ const badgeStyles: Record<string, string> = {
   BEST: "bg-destructive text-destructive-foreground",
   NEW: "bg-foreground text-background",
   TOP: "bg-primary text-primary-foreground",
+  BEST_TEACHER: "badge-gold",
+};
+
+/** 화면에 보이는 배지 문구. 따로 없으면 값 그대로 쓴다. */
+const badgeLabels: Record<string, string> = {
+  BEST_TEACHER: "Best Teacher",
 };
 
 const BookCard = ({ book }: BookCardProps) => {
@@ -55,7 +61,7 @@ const BookCard = ({ book }: BookCardProps) => {
           <span
             className={`absolute top-2 left-2 tablet:top-3 tablet:left-3 px-2 py-0.5 tablet:px-2.5 tablet:py-1 text-[11px] tablet:text-xs font-bold rounded-md ${badgeStyles[book.badge]}`}
           >
-            {book.badge}
+            {badgeLabels[book.badge] ?? book.badge}
           </span>
         )}
         {/* Wishlist heart */}

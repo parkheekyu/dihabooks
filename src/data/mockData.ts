@@ -34,7 +34,7 @@ export const sampleBooks: Book[] = [
     salesCount: 2150,
     category: "유튜브",
     image: asset("/books/book-01.jpg"),
-    badge: "BEST",
+    badge: "BEST_TEACHER",
     pageCount: 168,
   },
   {

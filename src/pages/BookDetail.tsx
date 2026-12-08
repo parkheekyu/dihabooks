@@ -594,7 +594,11 @@ const BookDetail = () => {
                   </span>
                   <span className="text-sm font-medium">{book.rating}</span>
                 </div>
-                {book.badge && (
+                {book.badge === "BEST_TEACHER" ? (
+                  <span className="badge-gold relative mt-2 inline-block rounded-md px-2.5 py-0.5 text-xs font-bold">
+                    Best Teacher
+                  </span>
+                ) : book.badge && (
                   <span className="mt-2 inline-block rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
                     {book.badge === "BEST" ? "베스트셀러" : book.badge === "NEW" ? "신규" : "인기"}
                   </span>

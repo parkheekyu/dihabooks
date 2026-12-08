@@ -16,7 +16,7 @@ export interface NewEbook {
   category: string;
   price: number;
   originalPrice?: number;
-  badge?: "BEST" | "NEW" | "TOP";
+  badge?: "BEST" | "NEW" | "TOP" | "BEST_TEACHER";
   pageCount?: number;
   image: string;
   /** 글자 크기별 판본. base로 지정한 판본이 쪽수 기준이 된다. */
@@ -248,6 +248,7 @@ const AdminEbookForm = ({ onCancel, onSubmit, takenSlugs = [] }: Props) => {
               <option value="BEST">BEST</option>
               <option value="NEW">NEW</option>
               <option value="TOP">TOP</option>
+              <option value="BEST_TEACHER">Best Teacher</option>
             </select>
           </div>
           <div className="space-y-1.5">
