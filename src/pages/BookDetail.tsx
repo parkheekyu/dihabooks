@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DEFAULT_AVATAR } from "@/lib/constants";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { isPurchasedBook } from "@/lib/purchased";
+import { getOptions } from "@/data/offers";
 
 /**
  * 상품 등록의 목차 설정에서 받은 값. page는 소제목이 시작하는 쪽이고,
@@ -118,6 +119,7 @@ const BookDetail = () => {
   const wished = isWished(book.id);
   // 결제는 주문서(/checkout)에서 끝난다. 거기서 남긴 구매 기록을 읽어 온다.
   const isPurchased = isPurchasedBook(book.id);
+  const [optionId, setOptionId] = useState("");
   const [reviewPage, setReviewPage] = useState(1);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewHover, setReviewHover] = useState(0);
@@ -253,12 +255,16 @@ const BookDetail = () => {
     );
   };
 
-  const discount = book.originalPrice
-    ? Math.round((1 - book.price / book.originalPrice) * 100)
-    : null;
+  // 옵션이 있는 상품만 선택지를 보여 준다. 없으면 상품 자체의 가격을 쓴다.
+  const options = getOptions(book.id);
+  const option = options.find((o) => o.id === optionId) ?? options[0];
+  const price = option?.price ?? book.price;
+  const originalPrice = option ? option.originalPrice : book.originalPrice;
+  const discount = originalPrice ? Math.round((1 - price / originalPrice) * 100) : null;
 
-  // 옵션·쿠폰·결제 금액은 주문서에서 다룬다. 여기서는 가격과 구매 버튼만 둔다.
-  const handlePurchase = () => navigate(`/checkout?book=${book.id}`);
+  // 쿠폰·결제 금액은 주문서에서 다룬다. 고른 옵션만 들고 넘어간다.
+  const handlePurchase = () =>
+    navigate(`/checkout?book=${book.id}${option ? `&option=${option.id}` : ""}`);
 
   const sectionHeading = (text: string) => (
     <h2 className="flex items-center gap-2 text-base font-bold tablet:text-lg">
@@ -628,12 +634,50 @@ const BookDetail = () => {
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span className="text-lg font-bold text-destructive">{discount}%</span>
                       <span className="text-sm text-muted-foreground line-through">
-                        {book.originalPrice?.toLocaleString()}원
+                        {originalPrice?.toLocaleString()}원
                       </span>
                     </div>
                   )}
-                  <p className="mt-1 text-3xl font-black leading-tight">{book.price.toLocaleString()}원</p>
+                  <p className="mt-1 text-3xl font-black leading-tight">{price.toLocaleString()}원</p>
                   <p className="mt-2 text-xs text-muted-foreground">전자책 · 구매 즉시 웹 뷰어로 읽기</p>
+
+                  {/* 옵션 — 선택지가 둘 이상인 상품에만 나온다. */}
+                  {options.length > 1 && (
+                    <div className="mt-5" role="radiogroup" aria-label="옵션 선택">
+                      <p className="mb-2 text-sm font-bold">옵션 선택</p>
+                      <div className="space-y-2">
+                        {options.map((o) => {
+                          const selected = o.id === option?.id;
+                          return (
+                            <button
+                              key={o.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => setOptionId(o.id)}
+                              className={`flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors ${
+                                selected ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/40"
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                                  selected ? "border-primary" : "border-muted-foreground/40"
+                                }`}
+                              >
+                                {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-semibold leading-snug">{o.label}</span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">{o.description}</span>
+                              </span>
+                              <span className="shrink-0 text-sm font-bold tabular-nums">{o.price.toLocaleString()}원</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="mt-5 flex items-center gap-2">
                     {wishButton()}

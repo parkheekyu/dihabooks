@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ShieldCheck, CreditCard, CheckCircle2, TicketPercent, X } from "lucide-react";
+import { ChevronLeft, ShieldCheck, CreditCard, CheckCircle2, TicketPercent, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { sampleBooks, mockCoupons } from "@/data/mockData";
 import { markPurchased } from "@/lib/purchased";
 import { asset } from "@/lib/constants";
+import { getOptions, getBumpOffer, afterPurchasePrice, AFTER_PURCHASE_DISCOUNT } from "@/data/offers";
 
 import hero1 from "@/assets/hero-1.jpg";
 import hero2 from "@/assets/hero-2.jpg";
@@ -22,6 +23,8 @@ interface OrderItem {
   author: string;
   price: number;
   image: string;
+  /** 옵션명이나 '함께 구매'처럼 제목 아래에 붙는 설명. */
+  note?: string;
 }
 
 const mockOrderItems: OrderItem[] = [
@@ -64,9 +67,26 @@ const Checkout = () => {
   // 상품 페이지의 '구매하기'는 ?book=<id>로 넘어온다. 없으면 장바구니 주문으로 본다.
   const [searchParams] = useSearchParams();
   const book = sampleBooks.find((b) => b.id === searchParams.get("book"));
-  const items: OrderItem[] = book
-    ? [{ id: book.id, title: book.title, author: book.author, price: book.price, image: book.image }]
+  // 옵션(?option=)을 골라 왔으면 그 가격으로, 결제 후 오퍼(?offer=after)로 왔으면 할인가로 담는다.
+  const option = book ? getOptions(book.id).find((o) => o.id === searchParams.get("option")) : undefined;
+  const fromAfterOffer = searchParams.get("offer") === "after";
+  // 범프오더 — 체크하면 주문 상품에 같이 담긴다. 상품 하나를 바로 살 때만 권한다.
+  const bump = book && !fromAfterOffer ? getBumpOffer(book.id) : null;
+  const [bumpAdded, setBumpAdded] = useState(false);
+
+  const baseItems: OrderItem[] = book
+    ? [{
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        price: fromAfterOffer ? afterPurchasePrice(book) : option?.price ?? book.price,
+        image: book.image,
+        note: fromAfterOffer ? `구매 감사 ${AFTER_PURCHASE_DISCOUNT}% 할인` : option?.label,
+      }]
     : mockOrderItems;
+  const items: OrderItem[] = bump && bumpAdded
+    ? [...baseItems, { id: bump.book.id, title: bump.book.title, author: bump.book.author, price: bump.price, image: bump.book.image, note: "함께 구매" }]
+    : baseItems;
   const backTo = book ? `/book/${book.id}` : "/cart";
 
   const subtotal = items.reduce((sum, i) => sum + i.price, 0);
@@ -101,7 +121,9 @@ const Checkout = () => {
     setIsProcessing(true);
     setTimeout(() => {
       markPurchased(items.map((i) => i.id));
-      navigate("/order-complete", { state: { orderId: "ORD-20260331-001", total, itemCount: items.length } });
+      navigate("/order-complete", {
+        state: { orderId: "ORD-20260331-001", total, itemCount: items.length, purchasedIds: items.map((i) => i.id) },
+      });
     }, 1500);
   };
 
@@ -158,13 +180,61 @@ const Checkout = () => {
                     />
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
                       <p className="text-sm font-medium line-clamp-2 leading-snug">{item.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.author}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {item.author}
+                        {item.note && <span className="text-primary"> · {item.note}</span>}
+                      </p>
                       <p className="text-sm font-bold mt-1">{item.price.toLocaleString()}원</p>
                     </div>
                   </div>
                 ))}
               </div>
             </section>
+
+            {/* 범프오더 — 체크 한 번으로 같이 담는 추가 상품 */}
+            {bump && (
+              <label
+                className={`block cursor-pointer rounded-xl border-2 border-dashed p-4 tablet:p-5 transition-colors ${
+                  bumpAdded ? "border-primary bg-primary/5" : "border-primary/40 hover:border-primary"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={bumpAdded}
+                  onChange={(e) => setBumpAdded(e.target.checked)}
+                />
+                <div className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
+                      bumpAdded ? "border-primary bg-primary text-primary-foreground" : "border-primary/50 bg-background"
+                    }`}
+                  >
+                    {bumpAdded && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
+                  <span className="text-sm font-bold">네, 함께 구매할게요</span>
+                  <span className="ml-auto rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
+                    {bump.headline}
+                  </span>
+                </div>
+                <div className="mt-3 flex gap-3">
+                  <img
+                    src={bump.book.image}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-lg bg-secondary object-cover tablet:h-16 tablet:w-16"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-medium leading-snug">{bump.book.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{bump.description}</p>
+                    <p className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-xs text-muted-foreground line-through">{bump.book.price.toLocaleString()}원</span>
+                      <span className="text-sm font-bold text-destructive">+{bump.price.toLocaleString()}원</span>
+                    </p>
+                  </div>
+                </div>
+              </label>
+            )}
 
             {/* Coupon */}
             <section className="rounded-xl border border-border p-4 tablet:p-5">

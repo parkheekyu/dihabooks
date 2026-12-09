@@ -3,21 +3,24 @@ import { CheckCircle2, BookOpen, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { getAfterPurchaseOffers, afterPurchasePrice, AFTER_PURCHASE_DISCOUNT } from "@/data/offers";
 
 const OrderComplete = () => {
   const location = useLocation();
-  const state = location.state as { orderId?: string; total?: number; itemCount?: number } | null;
+  const state = location.state as { orderId?: string; total?: number; itemCount?: number; purchasedIds?: string[] } | null;
 
   
 
   const orderId = state?.orderId || "ORD-XXXXXXXX-000";
   const total = state?.total || 0;
   const itemCount = state?.itemCount || 0;
+  // 결제 후 오퍼 — 방금 산 책을 뺀 추천 전자책을 할인가로 권한다.
+  const offers = getAfterPurchaseOffers(state?.purchasedIds ?? []);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 flex items-center justify-center px-4 py-10 tablet:py-16">
+      <main className="flex-1 flex flex-col items-center px-4 py-10 tablet:py-16">
         <div className="w-full max-w-md text-center">
           {/* Success icon */}
           <div className="mx-auto w-16 h-16 tablet:w-20 tablet:h-20 rounded-full bg-green-100 flex items-center justify-center mb-5">
@@ -68,6 +71,46 @@ const OrderComplete = () => {
             구매 내역 보기
           </Link>
         </div>
+
+        {/* 결제 후 오퍼 */}
+        {offers.length > 0 && (
+          <section className="mt-12 w-full max-w-3xl border-t border-border pt-8 tablet:mt-16 tablet:pt-10">
+            <div className="text-center">
+              <span className="inline-block rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
+                구매 감사 {AFTER_PURCHASE_DISCOUNT}% 할인
+              </span>
+              <h2 className="mt-2 text-lg font-bold tablet:text-xl">함께 읽으면 좋은 전자책</h2>
+              <p className="mt-1 text-sm text-muted-foreground">지금 이 화면에서 구매할 때만 적용되는 가격입니다.</p>
+            </div>
+            <ul className="mt-6 grid grid-cols-1 gap-3 tablet:grid-cols-3 tablet:gap-4">
+              {offers.map((book) => (
+                <li key={book.id} className="flex gap-3 rounded-xl border border-border p-3 tablet:flex-col tablet:p-4">
+                  <Link
+                    to={`/book/${book.id}`}
+                    className="block w-24 shrink-0 overflow-hidden rounded-lg bg-[#f4f4f6] tablet:w-full"
+                  >
+                    <img src={book.image} alt="" className="aspect-[4/3] w-full object-contain" />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col text-left">
+                    <Link to={`/book/${book.id}`} className="line-clamp-2 text-sm font-semibold leading-snug hover:underline">
+                      {book.title}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{book.author}</p>
+                    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="text-xs text-muted-foreground line-through">{book.price.toLocaleString()}원</span>
+                      <span className="text-sm font-bold text-destructive">{afterPurchasePrice(book).toLocaleString()}원</span>
+                    </p>
+                    <Link to={`/checkout?book=${book.id}&offer=after`} className="mt-auto pt-3">
+                      <Button variant="outline" size="sm" className="w-full rounded-lg">
+                        이 가격에 구매하기
+                      </Button>
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
       <Footer />
     </div>
