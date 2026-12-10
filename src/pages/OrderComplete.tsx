@@ -86,20 +86,20 @@ const OrderComplete = () => {
               {recommended.map((book) => (
                 <li key={book.id} className="flex gap-3 rounded-xl border border-border p-3 tablet:flex-col tablet:p-4">
                   <Link
-                    to={`/book/${book.id}`}
+                    to={`/book/${book.slug ?? book.id}?ref=after`}
                     className="block w-24 shrink-0 overflow-hidden rounded-lg bg-[#f4f4f6] tablet:w-full"
                   >
                     <img src={book.image} alt="" className="aspect-[4/3] w-full object-contain" />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col text-left">
-                    <Link to={`/book/${book.id}`} className="line-clamp-2 text-sm font-semibold leading-snug hover:underline">
+                    <Link to={`/book/${book.slug ?? book.id}?ref=after`} className="line-clamp-2 text-sm font-semibold leading-snug hover:underline">
                       {book.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground">{book.author}</p>
                     <p className="mt-1.5 text-sm font-bold">{book.price.toLocaleString()}원</p>
-                    <Link to={`/checkout?book=${book.id}&offer=after`} className="mt-auto pt-3">
+                    <Link to={`/book/${book.slug ?? book.id}?ref=after`} className="mt-auto pt-3">
                       <Button variant="outline" size="sm" className="w-full rounded-lg">
-                        구매하기
+                        자세히 보러가기
                       </Button>
                     </Link>
                   </div>

@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Star, Heart, Share2, Send, ThumbsUp, ChevronLeft, ChevronRight, CircleCheck } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import Header from "@/components/Header";
@@ -112,6 +112,8 @@ const Stars = ({ value, on, off }: { value: number; on: string; off: string }) =
 
 const BookDetail = () => {
   const { id } = useParams();
+  // 결제 완료 화면의 추천을 보고 들어왔으면(?ref=after) 주문서까지 그 표시를 들고 간다. 성과 집계용이다.
+  const fromRecommend = useSearchParams()[0].get("ref") === "after";
   const navigate = useNavigate();
   const { sellerProfile } = useAuth();
   const { isWished, toggleWish } = useWishlist();
@@ -267,7 +269,7 @@ const BookDetail = () => {
 
   // 쿠폰·결제 금액은 주문서에서 다룬다. 고른 옵션만 들고 넘어간다.
   const handlePurchase = () =>
-    navigate(`/checkout?book=${book.id}${option ? `&option=${option.id}` : ""}`);
+    navigate(`/checkout?book=${book.id}${option ? `&option=${option.id}` : ""}${fromRecommend ? "&offer=after" : ""}`);
 
   const sectionHeading = (text: string) => (
     <h2 className="flex items-center gap-2 text-base font-bold tablet:text-lg">
