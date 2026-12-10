@@ -2,7 +2,7 @@ import { useState, type ComponentType } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, ShieldCheck, PenLine, Package, Ticket, House, ShoppingCart, Star,
-  MessagesSquare, ChartColumn, MessageCircleQuestion, KeyRound, Settings, PackagePlus,
+  MessagesSquare, ChartColumn, MessageCircleQuestion, KeyRound, Settings,
   ChevronDown, ChevronRight, Menu, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import AdminUpsell from "@/components/admin/AdminUpsell";
+import ProductEdit from "@/components/ProductEdit";
+import { UpsellStats } from "@/components/OfferSettings";
 
 import AdminOverview from "@/live/AdminOverview";
 import AdminMembers from "@/live/AdminMembers";
@@ -40,7 +42,8 @@ import AdminSettingsHeaderFooter from "@/live/AdminSettingsHeaderFooter";
 /**
  * 관리자 화면. 메뉴 구성과 주소(/admin/...)는 실제 서비스와 같다.
  * 각 화면은 src/live 아래에 운영 화면을 옮겨 둔 것이고, 회원·주문·매출 데이터만 견본이다.
- * '추가 판매'만 실제 서비스에 아직 없는, 데모에서 새로 만드는 메뉴다.
+ * 데모에서 새로 만든 것은 NEW 표시가 붙은 메뉴와 상품 수정 화면(/admin/ebooks/:id/edit)이다.
+ * 옵션·범프오더처럼 상품에 붙는 설정은 상품 수정 화면에서 한다.
  */
 type Item = { label: string; to: string; isNew?: boolean };
 type Entry = Item & { icon: LucideIcon } | { label: string; icon: LucideIcon; children: Item[] };
@@ -58,7 +61,6 @@ const menu: Entry[] = [
   },
   { label: "상품 관리", icon: Package, to: "/admin/ebooks" },
   { label: "쿠폰 관리", icon: Ticket, to: "/admin/coupons" },
-  { label: "추가 판매", icon: PackagePlus, to: "/admin/upsell", isNew: true },
   { label: "메인 편집", icon: House, to: "/admin/home" },
   {
     label: "주문", icon: ShoppingCart,
@@ -82,6 +84,7 @@ const menu: Entry[] = [
       { label: "매출 분석", to: "/admin/statistics/sales" },
       { label: "유입 분석", to: "/admin/statistics/traffic" },
       { label: "페이지 분석", to: "/admin/statistics/pages" },
+      { label: "추가 판매 분석", to: "/admin/statistics/upsell", isNew: true },
     ],
   },
   { label: "1:1 문의", icon: MessageCircleQuestion, to: "/admin/inquiries" },
@@ -92,9 +95,27 @@ const menu: Entry[] = [
       { label: "일반", to: "/admin/settings" },
       { label: "SEO", to: "/admin/settings/seo" },
       { label: "헤더/푸터", to: "/admin/settings/header-footer" },
+      { label: "추가 판매", to: "/admin/settings/upsell", isNew: true },
     ],
   },
 ];
+
+/* 데모에서 새로 만든 화면. 운영 화면의 제목 모양을 따른다. */
+const UpsellStatsPage = () => (
+  <div className="max-w-5xl">
+    <h1 className="text-2xl font-bold">추가 판매 분석</h1>
+    <p className="mb-6 mt-2 text-sm text-zinc-500">옵션, 범프오더, 결제 후 오퍼로 팔린 건수와 매출입니다.</p>
+    <UpsellStats />
+  </div>
+);
+
+const UpsellRulesPage = () => (
+  <>
+    <h1 className="text-2xl font-bold">추가 판매 설정</h1>
+    <p className="mb-6 mt-2 text-sm text-zinc-500">범프오더와 결제 후 오퍼에 사이트 전체로 적용되는 규칙입니다.</p>
+    <AdminUpsell />
+  </>
+);
 
 const pages: Record<string, ComponentType> = {
   "/admin": AdminOverview,
@@ -105,7 +126,6 @@ const pages: Record<string, ComponentType> = {
   "/admin/ebooks": AdminEbooks,
   "/admin/ebooks/new": AdminEbookNew,
   "/admin/coupons": AdminCoupons,
-  "/admin/upsell": AdminUpsell,
   "/admin/home": AdminHome,
   "/admin/orders": AdminOrders,
   "/admin/orders/refunds": AdminRefunds,
@@ -116,11 +136,13 @@ const pages: Record<string, ComponentType> = {
   "/admin/statistics/sales": AdminStatsSales,
   "/admin/statistics/traffic": AdminStatsTraffic,
   "/admin/statistics/pages": AdminStatsPages,
+  "/admin/statistics/upsell": UpsellStatsPage,
   "/admin/inquiries": AdminInquiries,
   "/admin/integrations": AdminIntegrations,
   "/admin/settings": AdminSettings,
   "/admin/settings/seo": AdminSettingsSeo,
   "/admin/settings/header-footer": AdminSettingsHeaderFooter,
+  "/admin/settings/upsell": UpsellRulesPage,
 };
 
 const NewTag = () => (
@@ -130,7 +152,7 @@ const NewTag = () => (
 const AdminNav = ({ path, onNavigate }: { path: string; onNavigate?: () => void }) => {
   const [closed, setClosed] = useState<string[]>([]);
   // 상품 등록(/admin/ebooks/new)처럼 하위 주소에 있을 때도 상위 메뉴를 켜 둔다.
-  const isActive = (to: string) => path === to || (to !== "/admin" && path.startsWith(to + "/") && !pages[path]) || (to === "/admin/ebooks" && path === "/admin/ebooks/new");
+  const isActive = (to: string) => path === to || (to === "/admin/ebooks" && path.startsWith("/admin/ebooks/"));
 
   return (
     <nav aria-label="관리자 메뉴" className="space-y-0.5 p-2">
@@ -163,6 +185,7 @@ const AdminNav = ({ path, onNavigate }: { path: string; onNavigate?: () => void 
                       )}
                     >
                       {child.label}
+                      {child.isNew && <span className="ml-1.5 align-middle"><NewTag /></span>}
                     </Link>
                   ))}
                 </div>
@@ -199,6 +222,7 @@ const AdminDashboard = () => {
   const path = location.pathname.replace(/\/+$/, "") || "/admin";
   // 정산 관리의 '매출 집계'는 실제 서비스처럼 ?view=sales로 구분한다.
   const salesView = path === "/admin/settlements" && new URLSearchParams(location.search).get("view") === "sales";
+  const editId = path.match(/^\/admin\/ebooks\/([^/]+)\/edit$/)?.[1];
   const Page = salesView ? AdminSettlementSales : pages[path] ?? AdminOverview;
   const title = menu.flatMap((e) => ("children" in e ? e.children : [e])).find((i) => i.to === path)?.label ?? "관리자";
 
@@ -235,8 +259,7 @@ const AdminDashboard = () => {
           </div>
 
           <main className="live-static p-4 desktop:p-6">
-            {path === "/admin/upsell" && <h1 className="mb-6 text-2xl font-bold">추가 판매</h1>}
-            <Page />
+            {editId ? <ProductEdit bookId={editId} scope="admin" backTo="/admin/ebooks" /> : <Page />}
           </main>
         </div>
       </div>

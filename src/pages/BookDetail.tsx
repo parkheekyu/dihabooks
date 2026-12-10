@@ -261,7 +261,8 @@ const BookDetail = () => {
   const options = getOptions(offers, book);
   const option = options.find((o) => o.id === optionId) ?? options[0];
   const price = option?.price ?? book.price;
-  const originalPrice = option ? option.originalPrice : book.originalPrice;
+  // 정가(할인 표시)는 상품 자체의 값이라 기본 구성에만 붙는다.
+  const originalPrice = !option || option.id === "basic" ? book.originalPrice : undefined;
   const discount = originalPrice ? Math.round((1 - price / originalPrice) * 100) : null;
 
   // 쿠폰·결제 금액은 주문서에서 다룬다. 고른 옵션만 들고 넘어간다.
@@ -671,7 +672,6 @@ const BookDetail = () => {
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold leading-snug">{o.label}</span>
-                                <span className="mt-0.5 block text-xs text-muted-foreground">{o.description}</span>
                               </span>
                               <span className="shrink-0 text-sm font-bold tabular-nums">{o.price.toLocaleString()}원</span>
                             </button>

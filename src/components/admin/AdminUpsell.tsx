@@ -3,8 +3,6 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import UpsellManager from "@/components/UpsellManager";
-import { sampleBooks } from "@/data/mockData";
 import { useOffers, updateOffers, resetOffers, validatePlatform, type PlatformOffers } from "@/data/offers";
 import { toast } from "sonner";
 
@@ -12,8 +10,8 @@ const fieldLabel = "text-[11px] font-medium text-muted-foreground";
 const numeric = (v: string) => Number(v.replace(/[^0-9]/g, "")) || 0;
 
 /**
- * 추가 판매(옵션·범프오더·결제 후 오퍼) 관리.
- * 위쪽은 사이트 전체에 걸리는 규칙, 아래쪽은 상품별 설정과 성과다.
+ * 추가 판매의 사이트 전체 규칙: 범프오더 켜고 끄기, 결제 후 오퍼의 조건.
+ * 옵션·범프오더처럼 상품에 붙는 설정은 상품 수정 화면에서 한다.
  */
 const AdminUpsell = () => {
   const offers = useOffers();
@@ -34,13 +32,13 @@ const AdminUpsell = () => {
   };
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-5xl">
       <section className="rounded-xl border border-border bg-background p-4 tablet:p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold">전체 규칙</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              옵션과 범프오더는 상품별로 정합니다. 여기서는 기능을 켜고 끄는 것과 결제 후 오퍼의 조건을 정합니다.
+              옵션과 범프오더는 상품 관리의 상품 수정 화면에서 정합니다. 여기서는 기능을 켜고 끄는 것과 결제 후 오퍼의 조건을 정합니다.
             </p>
           </div>
           <Button variant="ghost" size="sm" className="shrink-0 gap-1.5 text-xs text-muted-foreground" onClick={reset}>
@@ -64,7 +62,7 @@ const AdminUpsell = () => {
             </div>
 
             <ul className="space-y-1 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-              <li>· 범프오더는 상품별로 설정합니다. 아래 상품별 설정에서 전자책과 가격을 정하세요.</li>
+              <li>· 범프오더는 상품별로 설정합니다. 상품 관리에서 상품을 수정해 전자책과 가격을 정하세요.</li>
               <li>· 설정하지 않은 상품의 주문서에는 범프오더가 나오지 않습니다.</li>
               <li>· 지금 사는 책과 이미 가진 책은 권하지 않습니다.</li>
             </ul>
@@ -125,8 +123,6 @@ const AdminUpsell = () => {
           <Button size="sm" disabled={!dirty} onClick={save}>저장</Button>
         </div>
       </section>
-
-      <UpsellManager books={sampleBooks} scope="admin" />
     </div>
   );
 };

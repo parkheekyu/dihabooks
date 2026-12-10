@@ -14,12 +14,11 @@ import { sampleBooks } from "@/data/mockData";
  * 서버가 없는 데모라 브라우저 localStorage에 저장한다. 아래 초깃값은 전부 견본이다.
  */
 
+/** 옵션 하나는 이름과 가격뿐이다. */
 export type BookOption = {
   id: string;
   label: string;
-  description: string;
   price: number;
-  originalPrice?: number;
 };
 
 /**
@@ -29,7 +28,6 @@ export type BookOption = {
  */
 export type OptionSet = {
   baseLabel: string;
-  baseDescription: string;
   extras: BookOption[];
 };
 
@@ -65,7 +63,7 @@ export type OfferState = {
 };
 
 export const OPTION_LIMIT = 4;
-export const emptyOptionSet = (): OptionSet => ({ baseLabel: "전자책", baseDescription: "웹 뷰어로 바로 읽기", extras: [] });
+export const emptyOptionSet = (): OptionSet => ({ baseLabel: "전자책", extras: [] });
 export const emptyBump = (): BumpConfig => ({
   enabled: false, bookId: "", price: 0, headline: "이 주문에만 드리는 추가 혜택", description: "",
 });
@@ -74,10 +72,9 @@ const defaults: OfferState = {
   options: {
     "1": {
       baseLabel: "전자책",
-      baseDescription: "웹 뷰어로 바로 읽기",
       extras: [
-        { id: "plus", label: "전자책 + 캐러셀 템플릿", description: "바로 쓰는 캐러셀 템플릿 포함", price: 349000, originalPrice: 399000 },
-        { id: "vip", label: "전자책 + 템플릿 + 1:1 피드백", description: "작가의 계정 피드백 1회", price: 499000, originalPrice: 599000 },
+        { id: "plus", label: "전자책 + 캐러셀 템플릿", price: 349000 },
+        { id: "vip", label: "전자책 + 템플릿 + 1:1 피드백", price: 499000 },
       ],
     },
   },
@@ -103,7 +100,7 @@ const defaults: OfferState = {
 
 /* ── 저장소 ── */
 
-const KEY = "dihabooks:offers:v3";
+const KEY = "dihabooks:offers:v4";
 
 const load = (): OfferState => {
   try {
@@ -182,9 +179,7 @@ export const getOptions = (s: OfferState, book: Book): BookOption[] => {
     {
       id: "basic",
       label: set.baseLabel.trim() || "전자책",
-      description: set.baseDescription,
       price: book.price,
-      originalPrice: book.originalPrice,
     },
     ...set.extras,
   ];
@@ -252,7 +247,6 @@ export const validateOptionSet = (set: OptionSet): string | null => {
   if (new Set(names).size !== names.length) return "옵션 이름이 서로 겹칩니다.";
   for (const o of set.extras) {
     if (o.price < 1000) return `'${o.label.trim()}' 옵션의 판매가는 1,000원 이상이어야 합니다.`;
-    if (o.originalPrice && o.originalPrice < o.price) return `'${o.label.trim()}' 옵션의 정가는 판매가보다 낮을 수 없습니다.`;
   }
   return null;
 };
