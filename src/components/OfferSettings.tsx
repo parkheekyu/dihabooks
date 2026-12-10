@@ -33,7 +33,7 @@ const selectClass =
   "mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * 상품 하나의 판매 설정: 옵션, 범프오더, 결제 후 추천.
+ * 상품 하나의 판매 설정: 옵션, 범프오더.
  * 상품 수정 화면에 들어가며 작가 화면과 관리자 화면이 같이 쓴다.
  */
 export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope }) => {
@@ -45,7 +45,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
 
   const [options, setOptions] = useState<OptionSet>(offers.options[book.id] ?? emptyOptionSet());
   const [bump, setBump] = useState<BumpConfig>(offers.bumps[book.id] ?? emptyBump());
-  const [related, setRelated] = useState<string[]>(offers.related[book.id] ?? []);
 
   const bumpTarget = bumpBooks.find((b) => b.id === bump.bookId);
   const bumpRate = bumpTarget ? discountRate(bump.price, bumpTarget.price) : 0;
@@ -57,7 +56,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
       ...prev,
       options: { ...prev.options, [book.id]: options },
       bumps: { ...prev.bumps, [book.id]: bump },
-      related: { ...prev.related, [book.id]: related },
     }));
     toast.success("저장했습니다. 상품 페이지와 주문서에 바로 반영됩니다.");
   };
@@ -160,48 +158,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
             </div>
           </div>
         )}
-      </section>
-
-      {/* 3. 결제 후 추천 */}
-      <section className={card}>
-        <h2 className={sectionTitle}><Gift className="h-4 w-4 text-muted-foreground" /> 결제 후 추천</h2>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          결제 완료 화면의 &lsquo;함께 읽으면 좋은 전자책&rsquo;입니다. 할인 없이 판매가 그대로 추천합니다.
-        </p>
-        {!platform.afterEnabled && (
-          <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
-            지금은 관리자가 결제 후 추천을 꺼 두었습니다. 설정은 저장해 둘 수 있습니다.
-          </p>
-        )}
-        <div>
-          <p className="text-sm font-semibold">함께 읽으면 좋은 전자책</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            이 전자책을 산 고객에게 가장 먼저 추천됩니다. 고르지 않으면 같은 작가 · 같은 카테고리 · 판매량 순으로 자동 추천됩니다.
-          </p>
-          {siblings.length === 0 ? (
-            <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
-              직접 고를 수 있는 내 다른 전자책이 없어 자동 추천으로 채워집니다.
-            </p>
-          ) : (
-            <div className="mt-2 space-y-1.5">
-              {siblings.map((b) => {
-                const checked = related.includes(b.id);
-                return (
-                  <label key={b.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 hover:bg-secondary/40">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => setRelated(checked ? related.filter((id) => id !== b.id) : [...related, b.id])}
-                      className="h-4 w-4 accent-[hsl(var(--primary))]"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-sm">{b.title}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{won(b.price)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </section>
 
       <div className="flex justify-end">

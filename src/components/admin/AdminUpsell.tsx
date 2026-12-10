@@ -94,7 +94,8 @@ const AdminUpsell = () => {
               </div>
               <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
                 <li>· 할인 없이 판매가 그대로 추천합니다.</li>
-                <li>· 추천 순서: 작가가 고른 책 → 같은 작가 → 같은 카테고리 → 판매량</li>
+                <li>· 추천은 자동입니다. 그 책을 산 사람들이 가장 많이 산 책부터 보여 줍니다.</li>
+                <li>· 함께 산 기록이 없으면 같은 작가 → 같은 카테고리 → 판매량 순으로 채웁니다.</li>
                 <li>· 방금 산 책과 이미 가진 책은 빠집니다.</li>
               </ul>
             </div>

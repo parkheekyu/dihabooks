@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { Book } from "@/components/BookCard";
 import { sampleBooks } from "@/data/mockData";
+import { coPurchaseCounts } from "@/data/coPurchase";
 
 /**
  * 추가 판매 설정: 옵션, 범프오더, 결제 후 추천.
  *
  * 누가 무엇을 정하는가
- * - 작가: 자기 상품의 옵션, 범프오더(자기 다른 전자책만), 함께 읽으면 좋은 전자책.
+ * - 작가: 자기 상품의 옵션, 범프오더(자기 다른 전자책만).
  * - 관리자: 기능 전체 켜고 끄기, 결제 후 추천 권수. 모든 상품을 대신 고칠 수 있고,
  *   범프오더에는 다른 작가의 전자책도 붙일 수 있다.
  * 범프오더는 상품별로만 정한다. 정해 두지 않은 상품의 주문서에는 범프오더가 나오지 않는다.
@@ -52,8 +53,6 @@ export type PlatformOffers = {
 export type OfferState = {
   options: Record<string, OptionSet>;
   bumps: Record<string, BumpConfig>;
-  /** 상품별 '함께 읽으면 좋은 전자책'. 결제 후 추천에서 가장 먼저 나온다. */
-  related: Record<string, string[]>;
   platform: PlatformOffers;
 };
 
@@ -82,7 +81,6 @@ const defaults: OfferState = {
       description: "인스타그램에 이어 유튜브까지 한 번에. 지금 함께 담으면 이 가격입니다.",
     },
   },
-  related: { "1": ["20"] },
   platform: {
     bumpEnabled: true,
     afterEnabled: true,
@@ -92,7 +90,7 @@ const defaults: OfferState = {
 
 /* ── 저장소 ── */
 
-const KEY = "dihabooks:offers:v5";
+const KEY = "dihabooks:offers:v6";
 
 const load = (): OfferState => {
   try {
@@ -158,7 +156,7 @@ const bookById = (id: string) => sampleBooks.find((b) => b.id === id);
 export const discountRate = (price: number, original: number) =>
   original > price && price > 0 ? Math.round((1 - price / original) * 100) : 0;
 
-/** 같은 작가의 다른 전자책. 작가가 범프오더와 '함께 읽으면 좋은 전자책'으로 고를 수 있는 후보다. */
+/** 같은 작가의 다른 전자책. 작가가 범프오더로 고를 수 있는 후보다. */
 export const siblingBooks = (book: Book) => sampleBooks.filter((b) => b.author === book.author && b.id !== book.id);
 
 /** 1. 옵션 — 상품 페이지에 보일 선택지. 추가 옵션이 없으면 빈 배열이고 옵션 영역이 나오지 않는다. */
@@ -200,8 +198,8 @@ export const getBumpOffer = (s: OfferState, bookId: string, ownedIds: string[] =
 /** 3. 결제 후 추천 — 결제 완료 화면의 '함께 읽으면 좋은 전자책'. 할인은 없고 판매가 그대로 권한다. */
 
 /**
- * 추천 순서: ① 산 책의 작가가 직접 고른 책 ② 같은 작가의 다른 책 ③ 같은 카테고리 ④ 나머지.
- * 같은 순위 안에서는 많이 팔린 책이 먼저다.
+ * 추천은 자동이다. 방금 산 책을 산 사람들이 가장 많이 산 책부터 보여 준다.
+ * 함께 산 기록이 없는 책은 그 뒤에 같은 작가 → 같은 카테고리 → 판매량 순으로 채운다.
  * 방금 산 책과 이미 가진 책은 빠진다.
  */
 export const getAfterPurchaseBooks = (s: OfferState, purchasedIds: string[], ownedIds: string[] = []): Book[] => {
@@ -209,17 +207,18 @@ export const getAfterPurchaseBooks = (s: OfferState, purchasedIds: string[], own
   if (!p.afterEnabled) return [];
   const purchased = purchasedIds.map(bookById).filter((b): b is Book => !!b);
   const excluded = new Set([...purchasedIds, ...ownedIds]);
-  const picks = purchased.flatMap((b) => s.related[b.id] ?? []);
+  // 이 브라우저에서 산 책 목록도 구매자 한 명의 이력으로 더한다.
+  const together = coPurchaseCounts(purchasedIds, [[...new Set([...purchasedIds, ...ownedIds])]]);
   const authors = new Set(purchased.map((b) => b.author));
   const categories = new Set(purchased.map((b) => b.category));
-  const rank = (b: Book) => (picks.includes(b.id) ? 0 : authors.has(b.author) ? 1 : categories.has(b.category) ? 2 : 3);
+  const rank = (b: Book) => (authors.has(b.author) ? 0 : categories.has(b.category) ? 1 : 2);
 
   return sampleBooks
     .filter((b) => !excluded.has(b.id))
     .sort(
       (a, b) =>
+        (together.get(b.id) ?? 0) - (together.get(a.id) ?? 0) ||
         rank(a) - rank(b) ||
-        picks.indexOf(a.id) - picks.indexOf(b.id) ||
         (b.salesCount ?? 0) - (a.salesCount ?? 0),
     )
     .slice(0, p.afterCount);
