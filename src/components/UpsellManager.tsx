@@ -13,6 +13,7 @@ import {
   type OptionSet, type BumpConfig, type OfferState,
 } from "@/data/offers";
 import { useOrders, offerStats, SOURCE_LABEL, type LineSource } from "@/lib/orders";
+import { sampleBooks } from "@/data/mockData";
 import { toast } from "sonner";
 
 interface Props {
@@ -50,7 +51,7 @@ const UpsellManager = ({ books, scope }: Props) => {
     if (!platform.bumpEnabled) return "꺼짐 (관리자 설정)";
     const bump = getBumpOffer(offers, book.id);
     if (!bump) return "없음";
-    return `${bump.by === "platform" ? "플랫폼 기본 · " : ""}+${won(bump.price)} · ${bump.book.title}`;
+    return `+${won(bump.price)} · ${bump.book.title}`;
   };
 
   return (
@@ -151,7 +152,7 @@ const UpsellManager = ({ books, scope }: Props) => {
         )}
       </div>
 
-      {editing && <OfferEditor key={editing.id} book={editing} offers={offers} onClose={() => setEditing(null)} />}
+      {editing && <OfferEditor key={editing.id} book={editing} offers={offers} scope={scope} onClose={() => setEditing(null)} />}
     </div>
   );
 };
@@ -163,8 +164,10 @@ const fieldLabel = "text-[11px] font-medium text-muted-foreground";
 const selectClass =
   "mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState; onClose: () => void }) => {
+const OfferEditor = ({ book, offers, scope, onClose }: { book: Book; offers: OfferState; scope: Props["scope"]; onClose: () => void }) => {
   const siblings = siblingBooks(book);
+  // 범프오더로 붙일 수 있는 책: 작가는 자기 다른 전자책, 관리자는 다른 모든 전자책.
+  const bumpBooks = scope === "admin" ? sampleBooks.filter((b) => b.id !== book.id) : siblings;
   const { platform } = offers;
 
   const [options, setOptions] = useState<OptionSet>(offers.options[book.id] ?? emptyOptionSet());
@@ -172,7 +175,7 @@ const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState
   const [related, setRelated] = useState<string[]>(offers.related[book.id] ?? []);
   const [joined, setJoined] = useState(!offers.promoOptOut.includes(book.id));
 
-  const bumpTarget = siblings.find((b) => b.id === bump.bookId);
+  const bumpTarget = bumpBooks.find((b) => b.id === bump.bookId);
   const bumpRate = bumpTarget ? discountRate(bump.price, bumpTarget.price) : 0;
 
   const save = () => {
@@ -216,27 +219,28 @@ const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState
               <h4 className={sectionTitle}><PackagePlus className="h-4 w-4 text-muted-foreground" /> 범프오더</h4>
               <Switch
                 checked={bump.enabled}
-                disabled={siblings.length === 0}
+                disabled={bumpBooks.length === 0}
                 onCheckedChange={(enabled) =>
-                  setBump((prev) => ({ ...prev, enabled, bookId: prev.bookId || siblings[0]?.id || "" }))
+                  setBump((prev) => ({ ...prev, enabled, bookId: prev.bookId || bumpBooks[0]?.id || "" }))
                 }
                 aria-label="범프오더 사용"
               />
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              이 전자책의 주문서에서 체크 한 번으로 함께 담는 추가 상품입니다. 내 다른 전자책 가운데 하나를 특가로 붙일 수 있습니다.
+              이 전자책의 주문서에서 체크 한 번으로 함께 담는 추가 상품입니다.{" "}
+              {scope === "admin" ? "전자책 하나를 골라 특가로 붙일 수 있습니다." : "내 다른 전자책 가운데 하나를 특가로 붙일 수 있습니다."}{" "}
+              설정하지 않으면 주문서에 범프오더가 나오지 않습니다.
             </p>
             {!platform.bumpEnabled && (
               <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
                 지금은 관리자가 범프오더를 꺼 두어 주문서에 나오지 않습니다. 설정은 저장해 둘 수 있습니다.
               </p>
             )}
-            {siblings.length === 0 ? (
+            {bumpBooks.length === 0 ? (
               <p className="rounded-lg bg-secondary/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 범프오더로 붙일 다른 전자책이 없습니다. 전자책을 2권 이상 판매할 때 쓸 수 있습니다.
-                {platform.bumpEnabled && platform.fallbackBump.enabled && " 그동안 주문서에는 플랫폼 기본 범프오더가 나옵니다."}
               </p>
-            ) : bump.enabled ? (
+            ) : bump.enabled && (
               <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
                 <div>
                   <label className={fieldLabel} htmlFor="bump-book">함께 권할 전자책</label>
@@ -246,8 +250,10 @@ const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState
                     onChange={(e) => setBump({ ...bump, bookId: e.target.value })}
                     className={selectClass}
                   >
-                    {siblings.map((b) => (
-                      <option key={b.id} value={b.id}>{b.title} ({won(b.price)})</option>
+                    {bumpBooks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.title}{scope === "admin" ? ` · ${b.author}` : ""} ({won(b.price)})
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -293,12 +299,6 @@ const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState
                   <p className="mt-1 text-right text-[11px] text-muted-foreground">{bump.description.length} / 80</p>
                 </div>
               </div>
-            ) : (
-              platform.bumpEnabled && platform.fallbackBump.enabled && (
-                <p className="rounded-lg bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
-                  꺼 두면 주문서에는 플랫폼 기본 범프오더가 나옵니다.
-                </p>
-              )
             )}
           </section>
 
@@ -319,7 +319,7 @@ const OfferEditor = ({ book, offers, onClose }: { book: Book; offers: OfferState
                 <p className="text-sm font-semibold">할인 오퍼에 참여</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   다른 전자책을 산 고객에게 이 전자책이 {won(discounted(book.price, platform.afterDiscount))}에 권해집니다.
-                  할인된 금액 기준으로 정산됩니다. 끄면 플랫폼 기본 범프오더에서도 빠집니다.
+                  할인된 금액 기준으로 정산됩니다.
                 </p>
               </div>
               <Switch checked={joined} onCheckedChange={setJoined} aria-label="할인 오퍼 참여" />

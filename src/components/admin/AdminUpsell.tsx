@@ -5,14 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import UpsellManager from "@/components/UpsellManager";
 import { sampleBooks } from "@/data/mockData";
-import { useOffers, updateOffers, resetOffers, discounted, validatePlatform, type PlatformOffers } from "@/data/offers";
+import { useOffers, updateOffers, resetOffers, validatePlatform, type PlatformOffers } from "@/data/offers";
 import { toast } from "sonner";
 
 const fieldLabel = "text-[11px] font-medium text-muted-foreground";
-const selectClass =
-  "mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const numeric = (v: string) => Number(v.replace(/[^0-9]/g, "")) || 0;
-const won = (n: number) => `${n.toLocaleString()}원`;
 
 /**
  * 추가 판매(옵션·범프오더·결제 후 오퍼) 관리.
@@ -22,11 +19,6 @@ const AdminUpsell = () => {
   const offers = useOffers();
   const [draft, setDraft] = useState<PlatformOffers>(offers.platform);
   const dirty = JSON.stringify(draft) !== JSON.stringify(offers.platform);
-
-  const fb = draft.fallbackBump;
-  const setFb = (patch: Partial<PlatformOffers["fallbackBump"]>) =>
-    setDraft({ ...draft, fallbackBump: { ...fb, ...patch } });
-  const fbBook = sampleBooks.find((b) => b.id === fb.bookId);
 
   const save = () => {
     const problem = validatePlatform(draft);
@@ -48,7 +40,7 @@ const AdminUpsell = () => {
           <div>
             <h3 className="text-sm font-bold">전체 규칙</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              옵션은 상품마다 작가가 정합니다. 여기서는 범프오더와 결제 후 오퍼를 사이트 전체에 어떻게 적용할지 정합니다.
+              옵션과 범프오더는 상품별로 정합니다. 여기서는 기능을 켜고 끄는 것과 결제 후 오퍼의 조건을 정합니다.
             </p>
           </div>
           <Button variant="ghost" size="sm" className="shrink-0 gap-1.5 text-xs text-muted-foreground" onClick={reset}>
@@ -71,60 +63,11 @@ const AdminUpsell = () => {
               />
             </div>
 
-            <div className={`space-y-3 border-t border-border pt-3 ${draft.bumpEnabled ? "" : "pointer-events-none opacity-50"}`}>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">기본 범프오더</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    작가가 범프오더를 정해 두지 않은 상품의 주문서에 나옵니다.
-                  </p>
-                </div>
-                <Switch checked={fb.enabled} onCheckedChange={(enabled) => setFb({ enabled })} aria-label="기본 범프오더 사용" />
-              </div>
-              {fb.enabled && (
-                <div className="grid grid-cols-1 gap-3 tablet:grid-cols-[1fr_110px]">
-                  <div>
-                    <label className={fieldLabel} htmlFor="fb-book">전자책</label>
-                    <select id="fb-book" value={fb.bookId} onChange={(e) => setFb({ bookId: e.target.value })} className={selectClass}>
-                      {sampleBooks.map((b) => {
-                        const out = offers.promoOptOut.includes(b.id);
-                        return (
-                          <option key={b.id} value={b.id} disabled={out}>
-                            {b.title} · {b.author}{out ? " (할인 오퍼 미참여)" : ""}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={fieldLabel} htmlFor="fb-rate">할인율 (%)</label>
-                    <Input
-                      id="fb-rate" inputMode="numeric" value={fb.discount || ""}
-                      onChange={(e) => setFb({ discount: numeric(e.target.value) })} className="mt-1 text-sm"
-                    />
-                  </div>
-                  {fbBook && (
-                    <p className="text-[11px] text-primary tablet:col-span-2">
-                      판매가 {won(fbBook.price)} → 주문서에서 +{won(discounted(fbBook.price, fb.discount))}
-                    </p>
-                  )}
-                  <div className="tablet:col-span-2">
-                    <label className={fieldLabel} htmlFor="fb-headline">강조 문구</label>
-                    <Input
-                      id="fb-headline" value={fb.headline} maxLength={20}
-                      onChange={(e) => setFb({ headline: e.target.value })} className="mt-1 text-sm"
-                    />
-                  </div>
-                  <div className="tablet:col-span-2">
-                    <label className={fieldLabel} htmlFor="fb-desc">설명</label>
-                    <Input
-                      id="fb-desc" value={fb.description} maxLength={80}
-                      onChange={(e) => setFb({ description: e.target.value })} className="mt-1 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
+            <ul className="space-y-1 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+              <li>· 범프오더는 상품별로 설정합니다. 아래 상품별 설정에서 전자책과 가격을 정하세요.</li>
+              <li>· 설정하지 않은 상품의 주문서에는 범프오더가 나오지 않습니다.</li>
+              <li>· 지금 사는 책과 이미 가진 책은 권하지 않습니다.</li>
+            </ul>
           </div>
 
           {/* 결제 후 오퍼 */}

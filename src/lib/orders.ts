@@ -49,7 +49,7 @@ const order = (id: string, date: string, lines: OrderLine[]): DemoOrder => ({
 const seedOrders: DemoOrder[] = [
   order("ORD-20261208-001", "2026-12-08", [line("1", "option", 49000, "전자책 + 실전 템플릿")]),
   order("ORD-20261207-001", "2026-12-07", [line("5", "after", 26400)]),
-  order("ORD-20261206-001", "2026-12-06", [line("5", "direct", 33000), line("3", "bump", 16800)]),
+  order("ORD-20261206-001", "2026-12-06", [line("5", "direct", 33000)]),
   order("ORD-20261205-001", "2026-12-05", [line("1", "option", 99000, "전자책 + 템플릿 + 1:1 피드백")]),
   order("ORD-20261203-002", "2026-12-03", [line("6", "after", 23200)]),
   order("ORD-20261203-001", "2026-12-03", [line("1", "direct", 29000), line("6", "bump", 19000)]),
