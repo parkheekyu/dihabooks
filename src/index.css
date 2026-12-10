@@ -31,6 +31,8 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 13% 91%;
+    --border-subtle: 220 13% 95%;
+    --primary-hover: 200 97% 38%;
     --input: 220 13% 91%;
     --ring: 200 97% 44%;
 
@@ -76,6 +78,8 @@
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 100%;
     --border: 220 14% 20%;
+    --border-subtle: 220 14% 16%;
+    --primary-hover: 248 68% 58%;
     --input: 220 14% 20%;
     --ring: 248 68% 65%;
     --sidebar-background: 220 20% 10%;
@@ -164,4 +168,23 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .badge-gold::after { animation: none; }
+}
+
+/*
+  src/live 화면은 운영 화면을 정적으로 옮긴 것이라, 차트가 수집 당시의 픽셀 폭으로 굳어 있다.
+  좁은 화면에서 본문을 밀어내지 않도록 폭만 풀어 준다.
+*/
+.live-static {
+  overflow-x: clip;
+}
+.live-static .recharts-responsive-container > div,
+.live-static .recharts-wrapper {
+  width: 100% !important;
+  max-width: 100%;
+}
+.live-static .recharts-surface {
+  overflow: visible;
+}
+.live-static select {
+  max-width: 100%;
 }

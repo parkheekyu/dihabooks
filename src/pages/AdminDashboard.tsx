@@ -1,151 +1,243 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Users, ShieldCheck, HeadphonesIcon,
-  Package, ShoppingCart, Tag, FileText, MessageSquare,
-  ClipboardList, Image, BarChart3, Settings, Menu
+  LayoutDashboard, Users, ShieldCheck, PenLine, Package, Ticket, House, ShoppingCart, Star,
+  MessagesSquare, ChartColumn, MessageCircleQuestion, KeyRound, Settings, PackagePlus,
+  ChevronDown, ChevronRight, Menu, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import AdminSidebar, { menuItems } from "@/components/admin/AdminSidebar";
-import AdminOverview from "@/components/admin/AdminOverview";
-import AdminMembers from "@/components/admin/AdminMembers";
-import AdminStaff from "@/components/admin/AdminStaff";
-import AdminCustomers from "@/components/admin/AdminCustomers";
-import AdminEbooks from "@/components/admin/AdminEbooks";
-import AdminOrders from "@/components/admin/AdminOrders";
-import AdminPromotions from "@/components/admin/AdminPromotions";
-import AdminUpsell from "@/components/admin/AdminUpsell";
-import AdminPosts from "@/components/admin/AdminPosts";
-import AdminComments from "@/components/admin/AdminComments";
-import AdminForms from "@/components/admin/AdminForms";
-import AdminPopups from "@/components/admin/AdminPopups";
-import AdminStatistics from "@/components/admin/AdminStatistics";
-import AdminSettings from "@/components/admin/AdminSettings";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet, SheetContent, SheetTrigger
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import AdminUpsell from "@/components/admin/AdminUpsell";
 
-// Flatten menu items for mobile
-const flatMenuItems = menuItems.flatMap(item =>
-  item.children ? item.children.map(c => ({ ...c, icon: item.icon })) : [{ id: item.id, label: item.label, icon: item.icon }]
+import AdminOverview from "@/live/AdminOverview";
+import AdminMembers from "@/live/AdminMembers";
+import AdminStaff from "@/live/AdminStaff";
+import AdminAuthors from "@/live/AdminAuthors";
+import AdminAuthorApplications from "@/live/AdminAuthorApplications";
+import AdminEbooks from "@/live/AdminEbooks";
+import AdminEbookNew from "@/live/AdminEbookNew";
+import AdminCoupons from "@/live/AdminCoupons";
+import AdminHome from "@/live/AdminHome";
+import AdminOrders from "@/live/AdminOrders";
+import AdminRefunds from "@/live/AdminRefunds";
+import AdminSettlements from "@/live/AdminSettlements";
+import AdminSettlementSales from "@/live/AdminSettlementSales";
+import AdminReviews from "@/live/AdminReviews";
+import AdminPosts from "@/live/AdminPosts";
+import AdminComments from "@/live/AdminComments";
+import AdminStatsSales from "@/live/AdminStatsSales";
+import AdminStatsTraffic from "@/live/AdminStatsTraffic";
+import AdminStatsPages from "@/live/AdminStatsPages";
+import AdminInquiries from "@/live/AdminInquiries";
+import AdminIntegrations from "@/live/AdminIntegrations";
+import AdminSettings from "@/live/AdminSettings";
+import AdminSettingsSeo from "@/live/AdminSettingsSeo";
+import AdminSettingsHeaderFooter from "@/live/AdminSettingsHeaderFooter";
+
+/**
+ * 관리자 화면. 메뉴 구성과 주소(/admin/...)는 실제 서비스와 같다.
+ * 각 화면은 src/live 아래에 운영 화면을 옮겨 둔 것이고, 회원·주문·매출 데이터만 견본이다.
+ * '추가 판매'만 실제 서비스에 아직 없는, 데모에서 새로 만드는 메뉴다.
+ */
+type Item = { label: string; to: string; isNew?: boolean };
+type Entry = Item & { icon: LucideIcon } | { label: string; icon: LucideIcon; children: Item[] };
+
+const menu: Entry[] = [
+  { label: "대시보드", icon: LayoutDashboard, to: "/admin" },
+  { label: "멤버 목록", icon: Users, to: "/admin/members" },
+  { label: "운영진", icon: ShieldCheck, to: "/admin/staff" },
+  {
+    label: "작가", icon: PenLine,
+    children: [
+      { label: "작가 관리", to: "/admin/authors" },
+      { label: "작가 신청", to: "/admin/author-applications" },
+    ],
+  },
+  { label: "상품 관리", icon: Package, to: "/admin/ebooks" },
+  { label: "쿠폰 관리", icon: Ticket, to: "/admin/coupons" },
+  { label: "추가 판매", icon: PackagePlus, to: "/admin/upsell", isNew: true },
+  { label: "메인 편집", icon: House, to: "/admin/home" },
+  {
+    label: "주문", icon: ShoppingCart,
+    children: [
+      { label: "주문 목록", to: "/admin/orders" },
+      { label: "환불/취소", to: "/admin/orders/refunds" },
+      { label: "정산 관리", to: "/admin/settlements" },
+    ],
+  },
+  { label: "리뷰", icon: Star, to: "/admin/reviews" },
+  {
+    label: "커뮤니티", icon: MessagesSquare,
+    children: [
+      { label: "게시물", to: "/admin/community/posts" },
+      { label: "댓글", to: "/admin/community/comments" },
+    ],
+  },
+  {
+    label: "통계", icon: ChartColumn,
+    children: [
+      { label: "매출 분석", to: "/admin/statistics/sales" },
+      { label: "유입 분석", to: "/admin/statistics/traffic" },
+      { label: "페이지 분석", to: "/admin/statistics/pages" },
+    ],
+  },
+  { label: "1:1 문의", icon: MessageCircleQuestion, to: "/admin/inquiries" },
+  { label: "연동/API 키", icon: KeyRound, to: "/admin/integrations" },
+  {
+    label: "설정", icon: Settings,
+    children: [
+      { label: "일반", to: "/admin/settings" },
+      { label: "SEO", to: "/admin/settings/seo" },
+      { label: "헤더/푸터", to: "/admin/settings/header-footer" },
+    ],
+  },
+];
+
+const pages: Record<string, ComponentType> = {
+  "/admin": AdminOverview,
+  "/admin/members": AdminMembers,
+  "/admin/staff": AdminStaff,
+  "/admin/authors": AdminAuthors,
+  "/admin/author-applications": AdminAuthorApplications,
+  "/admin/ebooks": AdminEbooks,
+  "/admin/ebooks/new": AdminEbookNew,
+  "/admin/coupons": AdminCoupons,
+  "/admin/upsell": AdminUpsell,
+  "/admin/home": AdminHome,
+  "/admin/orders": AdminOrders,
+  "/admin/orders/refunds": AdminRefunds,
+  "/admin/settlements": AdminSettlements,
+  "/admin/reviews": AdminReviews,
+  "/admin/community/posts": AdminPosts,
+  "/admin/community/comments": AdminComments,
+  "/admin/statistics/sales": AdminStatsSales,
+  "/admin/statistics/traffic": AdminStatsTraffic,
+  "/admin/statistics/pages": AdminStatsPages,
+  "/admin/inquiries": AdminInquiries,
+  "/admin/integrations": AdminIntegrations,
+  "/admin/settings": AdminSettings,
+  "/admin/settings/seo": AdminSettingsSeo,
+  "/admin/settings/header-footer": AdminSettingsHeaderFooter,
+};
+
+const NewTag = () => (
+  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-600">NEW</span>
 );
 
+const AdminNav = ({ path, onNavigate }: { path: string; onNavigate?: () => void }) => {
+  const [closed, setClosed] = useState<string[]>([]);
+  // 상품 등록(/admin/ebooks/new)처럼 하위 주소에 있을 때도 상위 메뉴를 켜 둔다.
+  const isActive = (to: string) => path === to || (to !== "/admin" && path.startsWith(to + "/") && !pages[path]) || (to === "/admin/ebooks" && path === "/admin/ebooks/new");
+
+  return (
+    <nav aria-label="관리자 메뉴" className="space-y-0.5 p-2">
+      {menu.map((entry) => {
+        if ("children" in entry) {
+          const open = !closed.includes(entry.label);
+          return (
+            <div key={entry.label}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setClosed((prev) => (open ? [...prev, entry.label] : prev.filter((l) => l !== entry.label)))}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <entry.icon className="h-4 w-4 shrink-0" />
+                <span className="flex-1 text-left">{entry.label}</span>
+                {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              </button>
+              {open && (
+                <div className="ml-6 mt-0.5 space-y-0.5">
+                  {entry.children.map((child) => (
+                    <Link
+                      key={child.to}
+                      to={child.to}
+                      onClick={onNavigate}
+                      aria-current={isActive(child.to) ? "page" : undefined}
+                      className={cn(
+                        "block w-full rounded-md px-3 py-1.5 text-left text-xs transition-colors",
+                        isActive(child.to) ? "bg-primary/5 font-medium text-primary" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+        const active = isActive(entry.to);
+        return (
+          <div key={entry.to}>
+            <Link
+              to={entry.to}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
+                active ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <entry.icon className="h-4 w-4 shrink-0" />
+              <span className="flex-1 text-left">{entry.label}</span>
+              {entry.isNew && !active && <NewTag />}
+            </Link>
+          </div>
+        );
+      })}
+    </nav>
+  );
+};
+
 const AdminDashboard = () => {
-  const [activeTab, setActiveTab] = useState("overview");
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const path = location.pathname.replace(/\/+$/, "") || "/admin";
+  // 정산 관리의 '매출 집계'는 실제 서비스처럼 ?view=sales로 구분한다.
+  const salesView = path === "/admin/settlements" && new URLSearchParams(location.search).get("view") === "sales";
+  const Page = salesView ? AdminSettlementSales : pages[path] ?? AdminOverview;
+  const title = menu.flatMap((e) => ("children" in e ? e.children : [e])).find((i) => i.to === path)?.label ?? "관리자";
 
-  const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
-    setMobileOpen(false);
-  };
-
-  const getTitle = () => {
-    const map: Record<string, string> = {
-      overview: "대시보드",
-      members: "멤버 목록",
-      staff: "운영진",
-      customers: "고객",
-      "products-all": "전체 상품",
-      "products-pending": "심사 대기",
-      "orders-all": "주문 목록",
-      "orders-refund": "환불/취소",
-      promotions: "쿠폰",
-      upsell: "추가 판매",
-      posts: "게시물",
-      comments: "댓글",
-      forms: "입력폼 관리",
-      popups: "팝업/배너",
-      "stats-sales": "매출 분석",
-      "stats-traffic": "유입 분석",
-      "stats-pages": "페이지 분석",
-      "settings-general": "일반 설정",
-      "settings-seo": "SEO 설정",
-      "settings-header": "헤더/푸터 설정",
-    };
-    return map[activeTab] || "대시보드";
-  };
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case "overview": return <AdminOverview />;
-      case "members": return <AdminMembers />;
-      case "staff": return <AdminStaff />;
-      case "customers": return <AdminCustomers />;
-      case "products-all": return <AdminEbooks filter="all" />;
-      case "products-pending": return <AdminEbooks filter="pending" />;
-      case "orders-all": return <AdminOrders filter="all" />;
-      case "orders-refund": return <AdminOrders filter="refund" />;
-      case "promotions": return <AdminPromotions />;
-      case "upsell": return <AdminUpsell />;
-      case "posts": return <AdminPosts />;
-      case "comments": return <AdminComments />;
-      case "forms": return <AdminForms />;
-      case "popups": return <AdminPopups />;
-      case "stats-sales": return <AdminStatistics view="sales" />;
-      case "stats-traffic": return <AdminStatistics view="traffic" />;
-      case "stats-pages": return <AdminStatistics view="pages" />;
-      case "settings-general": return <AdminSettings view="general" />;
-      case "settings-seo": return <AdminSettings view="seo" />;
-      case "settings-header": return <AdminSettings view="header" />;
-      default: return <AdminOverview />;
-    }
-  };
+  const brand = (
+    <div className="border-b border-border p-4">
+      <p className="text-xs text-muted-foreground">관리자</p>
+      <p className="mt-0.5 text-sm font-bold">디하북스 어드민</p>
+    </div>
+  );
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <div className="flex-1 flex">
-        {/* Desktop sidebar */}
-        <AdminSidebar activeTab={activeTab} onTabChange={handleTabChange} />
+      <div className="flex flex-1">
+        <aside className="hidden w-56 shrink-0 overflow-y-auto border-r border-border bg-background desktop:block">
+          {brand}
+          <AdminNav path={path} />
+        </aside>
 
-        {/* Main content */}
-        <div className="flex-1 bg-secondary/30 min-w-0">
-          {/* Mobile top bar */}
-          <div className="desktop:hidden border-b border-border bg-background px-4 py-3 flex items-center gap-3">
+        <div className="min-w-0 flex-1 bg-secondary/20">
+          <div className="flex items-center gap-3 border-b border-border bg-background px-4 py-3 desktop:hidden">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="관리자 메뉴 열기">
                   <Menu className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-0 overflow-y-auto">
-                <div className="p-4 border-b border-border">
-                  <p className="text-xs text-muted-foreground">관리자</p>
-                  <p className="text-sm font-bold mt-0.5">디하북스 어드민</p>
-                </div>
-                <nav className="p-2 space-y-0.5">
-                  {flatMenuItems.map(item => (
-                    <button
-                      key={item.id}
-                      onClick={() => handleTabChange(item.id)}
-                      className={cn(
-                        "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors",
-                        activeTab === item.id
-                          ? "bg-primary text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                      )}
-                    >
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </nav>
+              <SheetContent side="left" className="w-64 overflow-y-auto p-0">
+                {brand}
+                <AdminNav path={path} onNavigate={() => setMobileOpen(false)} />
               </SheetContent>
             </Sheet>
-            <h1 className="text-sm font-bold">{getTitle()}</h1>
+            <p className="text-sm font-bold">{title}</p>
           </div>
 
-          {/* Desktop header */}
-          <div className="hidden desktop:block border-b border-border bg-background px-6 py-4">
-            <h1 className="text-lg font-bold">{getTitle()}</h1>
-          </div>
-
-          {/* Content */}
-          <div className="p-4 desktop:p-6">
-            {renderContent()}
-          </div>
+          <main className="live-static p-4 desktop:p-6">
+            {path === "/admin/upsell" && <h1 className="mb-6 text-2xl font-bold">추가 판매</h1>}
+            <Page />
+          </main>
         </div>
       </div>
       <Footer />

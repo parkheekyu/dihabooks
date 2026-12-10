@@ -26,10 +26,10 @@ import NotFound from "./pages/NotFound.tsx";
 import PurchaseHistory from "./pages/PurchaseHistory.tsx";
 import Support from "./pages/Support.tsx";
 import FAQ from "./pages/FAQ.tsx";
-import EbookForm from "./pages/EbookForm.tsx";
 import ProfileEdit from "./pages/ProfileEdit.tsx";
 import Checkout from "./pages/Checkout.tsx";
 import OrderComplete from "./pages/OrderComplete.tsx";
+import AccountProfile from "./pages/AccountProfile.tsx";
 
 // file:// 로 열리는 오프라인 빌드에서는 history API 라우팅이 동작하지 않으므로
 // 해시 라우팅으로 전환한다. 일반 빌드(base "/")는 기존대로 BrowserRouter.
@@ -57,21 +57,23 @@ const App = () => (
           <Route path="/library" element={<Library />} />
           <Route path="/reader/:id" element={<Reader />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/instructor" element={<InstructorDashboard />} />
+          <Route path="/instructor/*" element={<InstructorDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order-complete" element={<OrderComplete />} />
           <Route path="/profile/edit" element={<ProfileEdit />} />
+          <Route path="/account/profile" element={<AccountProfile />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/become-seller" element={<BecomeSeller />} />
           <Route path="/seller-profile" element={<SellerProfile />} />
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/*" element={<AdminDashboard />} />
           <Route path="/purchases" element={<PurchaseHistory />} />
           
           <Route path="/support" element={<Support />} />
           <Route path="/faq" element={<FAQ />} />
-          <Route path="/instructor/ebook/new" element={<EbookForm />} />
-          <Route path="/instructor/ebook/edit" element={<EbookForm />} />
+          <Route path="/support/faq" element={<FAQ />} />
+          <Route path="/author-profile" element={<SellerProfile />} />
+          <Route path="/apply-author" element={<BecomeSeller />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Router>
