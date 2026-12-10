@@ -104,7 +104,7 @@ const menu: Entry[] = [
 const UpsellStatsPage = () => (
   <div className="max-w-5xl">
     <h1 className="text-2xl font-bold">추가 판매 분석</h1>
-    <p className="mb-6 mt-2 text-sm text-zinc-500">옵션, 범프오더, 결제 후 오퍼로 팔린 건수와 매출입니다.</p>
+    <p className="mb-6 mt-2 text-sm text-zinc-500">옵션, 범프오더, 결제 후 추천으로 팔린 건수와 매출입니다.</p>
     <UpsellStats />
   </div>
 );
@@ -112,7 +112,7 @@ const UpsellStatsPage = () => (
 const UpsellRulesPage = () => (
   <>
     <h1 className="text-2xl font-bold">추가 판매 설정</h1>
-    <p className="mb-6 mt-2 text-sm text-zinc-500">범프오더와 결제 후 오퍼에 사이트 전체로 적용되는 규칙입니다.</p>
+    <p className="mb-6 mt-2 text-sm text-zinc-500">범프오더와 결제 후 추천에 사이트 전체로 적용되는 규칙입니다.</p>
     <AdminUpsell />
   </>
 );

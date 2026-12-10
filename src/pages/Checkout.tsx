@@ -10,9 +10,9 @@ import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { sampleBooks, mockCoupons } from "@/data/mockData";
 import { markPurchased, purchasedIds } from "@/lib/purchased";
-import { recordOrder, readAfterOffer, issueAfterOffer, consumeAfterOffer, type LineSource } from "@/lib/orders";
+import { recordOrder, type LineSource } from "@/lib/orders";
 import { asset } from "@/lib/constants";
-import { useOffers, getOptions, getBumpOffer, getAfterPurchaseOffers } from "@/data/offers";
+import { useOffers, getOptions, getBumpOffer } from "@/data/offers";
 
 import hero1 from "@/assets/hero-1.jpg";
 import hero2 from "@/assets/hero-2.jpg";
@@ -74,17 +74,10 @@ const Checkout = () => {
   const bookId = book?.id;
   // 옵션(?option=)을 골라 왔으면 그 가격으로 담는다.
   const option = book ? getOptions(offers, book).find((o) => o.id === searchParams.get("option")) : undefined;
-  // 결제 후 오퍼(?offer=after)는 결제 완료 때 받은 자격이 살아 있을 때만 할인가로 담긴다.
-  // 주소만 붙여서는 할인되지 않고, 시간이 지났으면 원래 가격으로 담긴다. 가격은 주문서를 연 시점 기준으로 고정한다.
-  const wantsAfterOffer = searchParams.get("offer") === "after";
-  const afterPrice = useMemo(
-    () => (bookId && wantsAfterOffer ? readAfterOffer()?.offers.find((o) => o.bookId === bookId)?.price : undefined),
-    [bookId, wantsAfterOffer],
-  );
-  const fromAfterOffer = afterPrice !== undefined;
-  const offerExpired = wantsAfterOffer && !fromAfterOffer;
+  // 결제 완료 화면의 추천(?offer=after)을 보고 온 주문. 가격은 그대로고, 성과 집계에서만 구분한다.
+  const fromAfterOffer = searchParams.get("offer") === "after";
   // 범프오더 — 체크하면 주문 상품에 같이 담긴다. 상품 하나를 바로 살 때만 권하고, 이미 가진 책은 권하지 않는다.
-  const bump = book && !wantsAfterOffer ? getBumpOffer(offers, book.id, purchasedIds()) : null;
+  const bump = book ? getBumpOffer(offers, book.id, purchasedIds()) : null;
   const [bumpAdded, setBumpAdded] = useState(false);
 
   const baseItems: OrderItem[] = book
@@ -92,11 +85,11 @@ const Checkout = () => {
         id: book.id,
         title: book.title,
         author: book.author,
-        price: afterPrice ?? option?.price ?? book.price,
+        price: option?.price ?? book.price,
         image: book.image,
-        note: fromAfterOffer ? `구매 감사 ${offers.platform.afterDiscount}% 할인` : option?.label,
+        note: option?.label,
         // 기본 구성은 일반 판매로, 추가 옵션만 옵션 판매로 센다.
-        source: fromAfterOffer ? "after" : option && option.id !== "basic" ? "option" : "direct",
+        source: option && option.id !== "basic" ? "option" : fromAfterOffer ? "after" : "direct",
       }]
     : mockOrderItems;
   const items: OrderItem[] = bump && bumpAdded
@@ -141,15 +134,8 @@ const Checkout = () => {
         discount,
         total,
       );
-      if (fromAfterOffer) {
-        // 오퍼로 산 주문 뒤에는 새 오퍼를 또 띄우지 않는다. 남은 책만 만료 시각까지 유지한다.
-        consumeAfterOffer(ids);
-      } else {
-        const next = getAfterPurchaseOffers(offers, ids, purchasedIds());
-        issueAfterOffer(next.map((o) => ({ bookId: o.book.id, price: o.price })), offers.platform.afterMinutes);
-      }
       markPurchased(ids);
-      navigate("/order-complete", { state: { orderId, total, itemCount: items.length } });
+      navigate("/order-complete", { state: { orderId, total, itemCount: items.length, bookIds: ids } });
     }, 1500);
   };
 
@@ -196,11 +182,6 @@ const Checkout = () => {
             {/* Order items */}
             <section className="rounded-xl border border-border p-4 tablet:p-5">
               <h2 className="text-sm font-bold mb-3">주문 상품 <span className="text-muted-foreground font-normal">({items.length})</span></h2>
-              {offerExpired && (
-                <p role="status" className="mb-3 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-                  할인 오퍼의 유효 시간이 지나 원래 가격으로 담겼습니다.
-                </p>
-              )}
               <div className="space-y-3">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3">

@@ -3,11 +3,11 @@ import type { Book } from "@/components/BookCard";
 import { sampleBooks } from "@/data/mockData";
 
 /**
- * 추가 판매 설정: 옵션, 범프오더, 결제 후 오퍼.
+ * 추가 판매 설정: 옵션, 범프오더, 결제 후 추천.
  *
  * 누가 무엇을 정하는가
- * - 작가: 자기 상품의 옵션, 범프오더(자기 다른 전자책만), 함께 읽으면 좋은 전자책, 할인 오퍼 참여 여부.
- * - 관리자: 기능 전체 켜고 끄기, 결제 후 오퍼의 할인율·개수·유효 시간. 모든 상품을 대신 고칠 수 있고,
+ * - 작가: 자기 상품의 옵션, 범프오더(자기 다른 전자책만), 함께 읽으면 좋은 전자책.
+ * - 관리자: 기능 전체 켜고 끄기, 결제 후 추천 권수. 모든 상품을 대신 고칠 수 있고,
  *   범프오더에는 다른 작가의 전자책도 붙일 수 있다.
  * 범프오더는 상품별로만 정한다. 정해 두지 않은 상품의 주문서에는 범프오더가 나오지 않는다.
  *
@@ -43,22 +43,17 @@ export type BumpConfig = {
 
 export type PlatformOffers = {
   bumpEnabled: boolean;
+  /** 결제 완료 화면의 추천. 할인 없이 판매가 그대로 권한다. */
   afterEnabled: boolean;
-  /** 결제 후 오퍼 할인율(%). */
-  afterDiscount: number;
   /** 결제 완료 화면에 보여 줄 권수. */
   afterCount: number;
-  /** 결제 후 할인가가 유지되는 시간(분). */
-  afterMinutes: number;
 };
 
 export type OfferState = {
   options: Record<string, OptionSet>;
   bumps: Record<string, BumpConfig>;
-  /** 상품별 '함께 읽으면 좋은 전자책'. 결제 후 오퍼에서 가장 먼저 추천된다. */
+  /** 상품별 '함께 읽으면 좋은 전자책'. 결제 후 추천에서 가장 먼저 나온다. */
   related: Record<string, string[]>;
-  /** 결제 후 할인 오퍼에서 빠지겠다고 한 상품. */
-  promoOptOut: string[];
   platform: PlatformOffers;
 };
 
@@ -88,19 +83,16 @@ const defaults: OfferState = {
     },
   },
   related: { "1": ["20"] },
-  promoOptOut: [],
   platform: {
     bumpEnabled: true,
     afterEnabled: true,
-    afterDiscount: 20,
     afterCount: 3,
-    afterMinutes: 15,
   },
 };
 
 /* ── 저장소 ── */
 
-const KEY = "dihabooks:offers:v4";
+const KEY = "dihabooks:offers:v5";
 
 const load = (): OfferState => {
   try {
@@ -162,8 +154,6 @@ export const resetOffers = (): OfferState => {
 
 const bookById = (id: string) => sampleBooks.find((b) => b.id === id);
 
-/** 할인가는 100원 단위로 내린다. */
-export const discounted = (price: number, rate: number) => Math.floor((price * (100 - rate)) / 100 / 100) * 100;
 
 export const discountRate = (price: number, original: number) =>
   original > price && price > 0 ? Math.round((1 - price / original) * 100) : 0;
@@ -207,19 +197,18 @@ export const getBumpOffer = (s: OfferState, bookId: string, ownedIds: string[] =
   return { book: target, price: own.price, headline: own.headline, description: own.description };
 };
 
-/** 3. 결제 후 오퍼 — 결제 완료 화면의 '함께 읽으면 좋은 전자책'. */
-export type AfterOffer = { book: Book; price: number };
+/** 3. 결제 후 추천 — 결제 완료 화면의 '함께 읽으면 좋은 전자책'. 할인은 없고 판매가 그대로 권한다. */
 
 /**
  * 추천 순서: ① 산 책의 작가가 직접 고른 책 ② 같은 작가의 다른 책 ③ 같은 카테고리 ④ 나머지.
  * 같은 순위 안에서는 많이 팔린 책이 먼저다.
- * 방금 산 책, 이미 가진 책, 할인 오퍼에 참여하지 않는 책은 빠진다.
+ * 방금 산 책과 이미 가진 책은 빠진다.
  */
-export const getAfterPurchaseOffers = (s: OfferState, purchasedIds: string[], ownedIds: string[] = []): AfterOffer[] => {
+export const getAfterPurchaseBooks = (s: OfferState, purchasedIds: string[], ownedIds: string[] = []): Book[] => {
   const p = s.platform;
   if (!p.afterEnabled) return [];
   const purchased = purchasedIds.map(bookById).filter((b): b is Book => !!b);
-  const excluded = new Set([...purchasedIds, ...ownedIds, ...s.promoOptOut]);
+  const excluded = new Set([...purchasedIds, ...ownedIds]);
   const picks = purchased.flatMap((b) => s.related[b.id] ?? []);
   const authors = new Set(purchased.map((b) => b.author));
   const categories = new Set(purchased.map((b) => b.category));
@@ -233,8 +222,7 @@ export const getAfterPurchaseOffers = (s: OfferState, purchasedIds: string[], ow
         picks.indexOf(a.id) - picks.indexOf(b.id) ||
         (b.salesCount ?? 0) - (a.salesCount ?? 0),
     )
-    .slice(0, p.afterCount)
-    .map((book) => ({ book, price: discounted(book.price, p.afterDiscount) }));
+    .slice(0, p.afterCount);
 };
 
 /* ── 저장 전 검사 ── 문제가 있으면 안내 문구를, 없으면 null을 돌려준다. */
@@ -262,10 +250,6 @@ export const validateBump = (bump: BumpConfig): string | null => {
 };
 
 export const validatePlatform = (p: PlatformOffers): string | null => {
-  if (p.afterEnabled) {
-    if (p.afterDiscount < 5 || p.afterDiscount > 70) return "결제 후 오퍼 할인율은 5~70% 사이로 입력해주세요.";
-    if (p.afterCount < 1 || p.afterCount > 6) return "결제 후 오퍼는 1~6권까지 보여 줄 수 있습니다.";
-    if (p.afterMinutes < 1 || p.afterMinutes > 60) return "유효 시간은 1~60분 사이로 입력해주세요.";
-  }
+  if (p.afterEnabled && (p.afterCount < 1 || p.afterCount > 6)) return "결제 후 추천은 1~6권까지 보여 줄 수 있습니다.";
   return null;
 };

@@ -10,7 +10,7 @@ const fieldLabel = "text-[11px] font-medium text-muted-foreground";
 const numeric = (v: string) => Number(v.replace(/[^0-9]/g, "")) || 0;
 
 /**
- * 추가 판매의 사이트 전체 규칙: 범프오더 켜고 끄기, 결제 후 오퍼의 조건.
+ * 추가 판매의 사이트 전체 규칙: 범프오더와 결제 후 추천 켜고 끄기.
  * 옵션·범프오더처럼 상품에 붙는 설정은 상품 수정 화면에서 한다.
  */
 const AdminUpsell = () => {
@@ -38,7 +38,7 @@ const AdminUpsell = () => {
           <div>
             <h3 className="text-sm font-bold">전체 규칙</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              옵션과 범프오더는 상품 관리의 상품 수정 화면에서 정합니다. 여기서는 기능을 켜고 끄는 것과 결제 후 오퍼의 조건을 정합니다.
+              옵션과 범프오더는 상품 관리의 상품 수정 화면에서 정합니다. 여기서는 기능을 켜고 끄는 것과 결제 후 추천 권수를 정합니다.
             </p>
           </div>
           <Button variant="ghost" size="sm" className="shrink-0 gap-1.5 text-xs text-muted-foreground" onClick={reset}>
@@ -68,11 +68,11 @@ const AdminUpsell = () => {
             </ul>
           </div>
 
-          {/* 결제 후 오퍼 */}
+          {/* 결제 후 추천 */}
           <div className="space-y-3 rounded-lg border border-border p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">결제 후 오퍼</p>
+                <p className="text-sm font-semibold">결제 후 추천</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   결제 완료 화면의 &lsquo;함께 읽으면 좋은 전자책&rsquo;입니다.
                 </p>
@@ -80,38 +80,22 @@ const AdminUpsell = () => {
               <Switch
                 checked={draft.afterEnabled}
                 onCheckedChange={(afterEnabled) => setDraft({ ...draft, afterEnabled })}
-                aria-label="결제 후 오퍼 사용"
+                aria-label="결제 후 추천 사용"
               />
             </div>
 
             <div className={`space-y-3 border-t border-border pt-3 ${draft.afterEnabled ? "" : "pointer-events-none opacity-50"}`}>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className={fieldLabel} htmlFor="after-rate">할인율 (%)</label>
-                  <Input
-                    id="after-rate" inputMode="numeric" value={draft.afterDiscount || ""}
-                    onChange={(e) => setDraft({ ...draft, afterDiscount: numeric(e.target.value) })} className="mt-1 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className={fieldLabel} htmlFor="after-count">노출 권수</label>
-                  <Input
-                    id="after-count" inputMode="numeric" value={draft.afterCount || ""}
-                    onChange={(e) => setDraft({ ...draft, afterCount: numeric(e.target.value) })} className="mt-1 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className={fieldLabel} htmlFor="after-min">유효 시간 (분)</label>
-                  <Input
-                    id="after-min" inputMode="numeric" value={draft.afterMinutes || ""}
-                    onChange={(e) => setDraft({ ...draft, afterMinutes: numeric(e.target.value) })} className="mt-1 text-sm"
-                  />
-                </div>
+              <div className="max-w-[140px]">
+                <label className={fieldLabel} htmlFor="after-count">노출 권수</label>
+                <Input
+                  id="after-count" inputMode="numeric" value={draft.afterCount || ""}
+                  onChange={(e) => setDraft({ ...draft, afterCount: numeric(e.target.value) })} className="mt-1 text-sm"
+                />
               </div>
               <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+                <li>· 할인 없이 판매가 그대로 추천합니다.</li>
                 <li>· 추천 순서: 작가가 고른 책 → 같은 작가 → 같은 카테고리 → 판매량</li>
-                <li>· 방금 산 책, 이미 가진 책, 할인 오퍼에 참여하지 않는 책은 빠집니다.</li>
-                <li>· 할인가는 결제를 마친 사람에게만, 유효 시간 동안만 적용됩니다.</li>
+                <li>· 방금 산 책과 이미 가진 책은 빠집니다.</li>
               </ul>
             </div>
           </div>

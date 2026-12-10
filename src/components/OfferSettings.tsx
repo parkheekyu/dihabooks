@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import OptionFields from "@/components/OptionFields";
 import type { Book } from "@/components/BookCard";
 import {
-  useOffers, updateOffers, siblingBooks, discounted, discountRate,
+  useOffers, updateOffers, siblingBooks, discountRate,
   emptyOptionSet, emptyBump, validateOptionSet, validateBump,
   type OptionSet, type BumpConfig,
 } from "@/data/offers";
@@ -33,7 +33,7 @@ const selectClass =
   "mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * 상품 하나의 판매 설정: 옵션, 범프오더, 결제 후 오퍼.
+ * 상품 하나의 판매 설정: 옵션, 범프오더, 결제 후 추천.
  * 상품 수정 화면에 들어가며 작가 화면과 관리자 화면이 같이 쓴다.
  */
 export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope }) => {
@@ -46,7 +46,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
   const [options, setOptions] = useState<OptionSet>(offers.options[book.id] ?? emptyOptionSet());
   const [bump, setBump] = useState<BumpConfig>(offers.bumps[book.id] ?? emptyBump());
   const [related, setRelated] = useState<string[]>(offers.related[book.id] ?? []);
-  const [joined, setJoined] = useState(!offers.promoOptOut.includes(book.id));
 
   const bumpTarget = bumpBooks.find((b) => b.id === bump.bookId);
   const bumpRate = bumpTarget ? discountRate(bump.price, bumpTarget.price) : 0;
@@ -59,7 +58,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
       options: { ...prev.options, [book.id]: options },
       bumps: { ...prev.bumps, [book.id]: bump },
       related: { ...prev.related, [book.id]: related },
-      promoOptOut: joined ? prev.promoOptOut.filter((id) => id !== book.id) : [...new Set([...prev.promoOptOut, book.id])],
     }));
     toast.success("저장했습니다. 상품 페이지와 주문서에 바로 반영됩니다.");
   };
@@ -164,28 +162,17 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
         )}
       </section>
 
-      {/* 3. 결제 후 오퍼 */}
+      {/* 3. 결제 후 추천 */}
       <section className={card}>
-        <h2 className={sectionTitle}><Gift className="h-4 w-4 text-muted-foreground" /> 결제 후 오퍼</h2>
+        <h2 className={sectionTitle}><Gift className="h-4 w-4 text-muted-foreground" /> 결제 후 추천</h2>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          결제 완료 화면의 &lsquo;함께 읽으면 좋은 전자책&rsquo;입니다. 할인율({platform.afterDiscount}%)과
-          유효 시간({platform.afterMinutes}분)은 관리자가 정합니다.
+          결제 완료 화면의 &lsquo;함께 읽으면 좋은 전자책&rsquo;입니다. 할인 없이 판매가 그대로 추천합니다.
         </p>
         {!platform.afterEnabled && (
           <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
-            지금은 관리자가 결제 후 오퍼를 꺼 두었습니다. 설정은 저장해 둘 수 있습니다.
+            지금은 관리자가 결제 후 추천을 꺼 두었습니다. 설정은 저장해 둘 수 있습니다.
           </p>
         )}
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">할인 오퍼에 참여</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              다른 전자책을 산 고객에게 이 전자책이 {won(discounted(book.price, platform.afterDiscount))}에 권해집니다.
-              할인된 금액 기준으로 정산됩니다.
-            </p>
-          </div>
-          <Switch checked={joined} onCheckedChange={setJoined} aria-label="할인 오퍼 참여" />
-        </div>
         <div>
           <p className="text-sm font-semibold">함께 읽으면 좋은 전자책</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -224,7 +211,7 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
   );
 };
 
-/** 옵션·범프오더·결제 후 오퍼의 성과. bookIds를 주면 그 상품들만 센다. */
+/** 옵션·범프오더·결제 후 추천의 성과. bookIds를 주면 그 상품들만 센다. */
 export const UpsellStats = ({ bookIds }: { bookIds?: string[] }) => {
   const { platform } = useOffers();
   const orders = useOrders();
@@ -233,7 +220,7 @@ export const UpsellStats = ({ bookIds }: { bookIds?: string[] }) => {
   const cards = [
     { icon: Layers, label: "옵션 판매", count: stats.option.count, revenue: stats.option.revenue, note: "추가 옵션으로 팔린 건" },
     { icon: PackagePlus, label: "범프오더", count: stats.bump.count, revenue: stats.bump.revenue, note: `주문서에서 함께 담은 비율 ${stats.bump.rate}%` },
-    { icon: Gift, label: "결제 후 오퍼", count: stats.after.count, revenue: stats.after.revenue, note: `결제 완료 화면 ${platform.afterDiscount}% 할인` },
+    { icon: Gift, label: "결제 후 추천", count: stats.after.count, revenue: stats.after.revenue, note: "결제 완료 화면의 추천으로 팔린 건" },
   ];
 
   return (
@@ -263,7 +250,7 @@ export const UpsellStats = ({ bookIds }: { bookIds?: string[] }) => {
         <h3 className="mb-3 text-sm font-semibold">최근 추가 판매</h3>
         {stats.recent.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-            아직 옵션·범프오더·결제 후 오퍼로 팔린 내역이 없습니다.
+            아직 옵션·범프오더·결제 후 추천으로 팔린 내역이 없습니다.
           </p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-background">

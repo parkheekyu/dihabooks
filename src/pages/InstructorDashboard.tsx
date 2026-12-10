@@ -29,12 +29,12 @@ const wrap = "mx-auto w-full max-w-6xl px-4 py-6 tablet:px-8 tablet:py-9 desktop
 
 const BooksPage = () => <InstructorBookList books={myStoreBooks} />;
 
-/** 판매 내역 아래에 옵션·범프오더·결제 후 오퍼로 팔린 몫을 따로 보여 준다. */
+/** 판매 내역 아래에 옵션·범프오더·결제 후 추천으로 팔린 몫을 따로 보여 준다. */
 const SalesPage = () => (
   <>
     <InstructorSales />
     <div className={`${wrap} !pt-0`}>
-      <h2 className="mb-3 text-base font-bold">옵션 · 범프오더 · 결제 후 오퍼 성과</h2>
+      <h2 className="mb-3 text-base font-bold">옵션 · 범프오더 · 결제 후 추천 성과</h2>
       <UpsellStats bookIds={myStoreBooks.map((b) => b.id)} />
     </div>
   </>

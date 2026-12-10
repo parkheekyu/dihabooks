@@ -14,7 +14,7 @@ export const SOURCE_LABEL: Record<LineSource, string> = {
   direct: "일반",
   option: "옵션",
   bump: "범프오더",
-  after: "결제 후 오퍼",
+  after: "결제 후 추천",
 };
 
 export type OrderLine = {
@@ -48,10 +48,10 @@ const order = (id: string, date: string, lines: OrderLine[]): DemoOrder => ({
 /** 화면이 비어 보이지 않게 넣어 둔 견본 주문. 최신순. */
 const seedOrders: DemoOrder[] = [
   order("ORD-20261208-001", "2026-12-08", [line("1", "option", 349000, "전자책 + 캐러셀 템플릿")]),
-  order("ORD-20261207-001", "2026-12-07", [line("10", "after", 239200)]),
+  order("ORD-20261207-001", "2026-12-07", [line("10", "after", 299000)]),
   order("ORD-20261206-001", "2026-12-06", [line("10", "direct", 299000)]),
   order("ORD-20261205-001", "2026-12-05", [line("1", "option", 499000, "전자책 + 템플릿 + 1:1 피드백")]),
-  order("ORD-20261203-002", "2026-12-03", [line("20", "after", 175200)]),
+  order("ORD-20261203-002", "2026-12-03", [line("20", "after", 219000)]),
   order("ORD-20261203-001", "2026-12-03", [line("1", "direct", 299000), line("20", "bump", 149000)]),
   order("ORD-20261202-001", "2026-12-02", [line("1", "option", 349000, "전자책 + 캐러셀 템플릿"), line("20", "bump", 149000)]),
   order("ORD-20261201-001", "2026-12-01", [line("1", "direct", 299000)]),
@@ -102,7 +102,7 @@ export type OfferStats = {
   option: { count: number; revenue: number };
   bump: { count: number; revenue: number; /** 범프오더가 붙은 주문 비율(%). */ rate: number };
   after: { count: number; revenue: number };
-  /** 옵션·범프오더·결제 후 오퍼로 생긴 줄만 모은 최근 내역. */
+  /** 옵션·범프오더·결제 후 추천으로 생긴 줄만 모은 최근 내역. */
   recent: { orderId: string; date: string; line: OrderLine }[];
 };
 
@@ -137,51 +137,4 @@ export const offerStats = (all: DemoOrder[], bookIds?: string[]): OfferStats => 
   }
   stats.bump.rate = primaryOrders ? Math.round((bumpedOrders / primaryOrders) * 100) : 0;
   return stats;
-};
-
-/* ── 결제 후 오퍼 자격 ── */
-
-/**
- * 결제를 마친 사람에게만, 정해진 시간 동안만 할인가를 준다.
- * 결제할 때 어떤 책을 얼마에 권했는지와 만료 시각을 남겨 두고, 주문서는 이것을 보고 할인가를 적용한다.
- * 주소에 offer=after만 붙여서는 할인받을 수 없다. 실제 서비스에서는 서버가 발급·검증할 값이다.
- */
-type AfterOfferTicket = { offers: { bookId: string; price: number }[]; expiresAt: number };
-
-const TICKET_KEY = "dihabooks:after-offer";
-
-export const issueAfterOffer = (offers: { bookId: string; price: number }[], minutes: number) => {
-  try {
-    if (offers.length === 0) return sessionStorage.removeItem(TICKET_KEY);
-    const ticket: AfterOfferTicket = { offers, expiresAt: Date.now() + minutes * 60 * 1000 };
-    sessionStorage.setItem(TICKET_KEY, JSON.stringify(ticket));
-  } catch {
-    // 저장소를 못 쓰면 오퍼를 주지 않는다.
-  }
-};
-
-/** 아직 유효한 오퍼. 시간이 지났거나 없으면 null. */
-export const readAfterOffer = (): AfterOfferTicket | null => {
-  try {
-    const ticket = JSON.parse(sessionStorage.getItem(TICKET_KEY) || "null") as AfterOfferTicket | null;
-    return ticket && ticket.expiresAt > Date.now() && ticket.offers.length > 0 ? ticket : null;
-  } catch {
-    return null;
-  }
-};
-
-/** 오퍼로 산 책은 목록에서 뺀다. 남은 책은 만료 시각까지 그대로 유효하다. */
-export const consumeAfterOffer = (bookIds: string[]) => {
-  const ticket = readAfterOffer();
-  if (!ticket) return;
-  issueAfterOfferUntil(ticket.offers.filter((o) => !bookIds.includes(o.bookId)), ticket.expiresAt);
-};
-
-const issueAfterOfferUntil = (offers: AfterOfferTicket["offers"], expiresAt: number) => {
-  try {
-    if (offers.length === 0) return sessionStorage.removeItem(TICKET_KEY);
-    sessionStorage.setItem(TICKET_KEY, JSON.stringify({ offers, expiresAt }));
-  } catch {
-    // 위와 같다.
-  }
 };

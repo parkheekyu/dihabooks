@@ -1,39 +1,24 @@
-import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, BookOpen, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { sampleBooks } from "@/data/mockData";
-import { useOffers } from "@/data/offers";
-import { readAfterOffer } from "@/lib/orders";
+import { useOffers, getAfterPurchaseBooks } from "@/data/offers";
+import { purchasedIds } from "@/lib/purchased";
 
 const OrderComplete = () => {
   const location = useLocation();
-  const state = location.state as { orderId?: string; total?: number; itemCount?: number } | null;
+  const state = location.state as { orderId?: string; total?: number; itemCount?: number; bookIds?: string[] } | null;
 
   
 
   const orderId = state?.orderId || "ORD-XXXXXXXX-000";
   const total = state?.total || 0;
   const itemCount = state?.itemCount || 0;
-  // 결제 후 오퍼 — 결제할 때 받은 자격에 적힌 책과 가격을, 만료 시각까지만 보여 준다.
-  const { platform } = useOffers();
-  const [ticket] = useState(readAfterOffer);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!ticket) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [ticket]);
-  const remaining = ticket ? Math.max(0, Math.ceil((ticket.expiresAt - now) / 1000)) : 0;
-  const offers = remaining > 0 && ticket
-    ? ticket.offers.flatMap((o) => {
-        const book = sampleBooks.find((b) => b.id === o.bookId);
-        return book ? [{ book, price: o.price }] : [];
-      })
-    : [];
-  const clock = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+  // 결제 후 추천 — 방금 산 책을 기준으로 고른다. 할인은 없고 판매가 그대로다.
+  const offerState = useOffers();
+  const bought = state?.bookIds ?? [];
+  const recommended = bought.length ? getAfterPurchaseBooks(offerState, bought, purchasedIds()) : [];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -90,20 +75,15 @@ const OrderComplete = () => {
           </Link>
         </div>
 
-        {/* 결제 후 오퍼 */}
-        {offers.length > 0 && (
+        {/* 결제 후 추천 */}
+        {recommended.length > 0 && (
           <section className="mt-12 w-full max-w-3xl border-t border-border pt-8 tablet:mt-16 tablet:pt-10">
             <div className="text-center">
-              <span className="inline-block rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
-                구매 감사 {platform.afterDiscount}% 할인
-              </span>
-              <h2 className="mt-2 text-lg font-bold tablet:text-xl">함께 읽으면 좋은 전자책</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                <span className="font-semibold tabular-nums text-destructive">{clock}</span> 안에 구매할 때만 적용되는 가격입니다.
-              </p>
+              <h2 className="text-lg font-bold tablet:text-xl">함께 읽으면 좋은 전자책</h2>
+              <p className="mt-1 text-sm text-muted-foreground">방금 구매한 전자책과 함께 많이 읽는 책입니다.</p>
             </div>
             <ul className="mt-6 grid grid-cols-1 gap-3 tablet:grid-cols-3 tablet:gap-4">
-              {offers.map(({ book, price }) => (
+              {recommended.map((book) => (
                 <li key={book.id} className="flex gap-3 rounded-xl border border-border p-3 tablet:flex-col tablet:p-4">
                   <Link
                     to={`/book/${book.id}`}
@@ -116,13 +96,10 @@ const OrderComplete = () => {
                       {book.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground">{book.author}</p>
-                    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="text-xs text-muted-foreground line-through">{book.price.toLocaleString()}원</span>
-                      <span className="text-sm font-bold text-destructive">{price.toLocaleString()}원</span>
-                    </p>
+                    <p className="mt-1.5 text-sm font-bold">{book.price.toLocaleString()}원</p>
                     <Link to={`/checkout?book=${book.id}&offer=after`} className="mt-auto pt-3">
                       <Button variant="outline" size="sm" className="w-full rounded-lg">
-                        이 가격에 구매하기
+                        구매하기
                       </Button>
                     </Link>
                   </div>
