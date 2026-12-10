@@ -90,7 +90,7 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
           이 전자책의 주문서에서 체크 한 번으로 함께 담는 추가 상품입니다.{" "}
-          {scope === "admin" ? "전자책 하나를 골라 특가로 붙일 수 있습니다." : "내 다른 전자책 가운데 하나를 특가로 붙일 수 있습니다."}{" "}
+          {scope === "admin" ? "상품 하나를 골라 특가로 붙일 수 있습니다." : "내 다른 상품 가운데 하나를 특가로 붙일 수 있습니다."}{" "}
           설정하지 않으면 주문서에 범프오더가 나오지 않습니다.
         </p>
         {!platform.bumpEnabled && (
@@ -100,12 +100,12 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
         )}
         {bumpBooks.length === 0 ? (
           <p className="rounded-lg bg-secondary/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-            범프오더로 붙일 다른 전자책이 없습니다. 전자책을 2권 이상 판매할 때 쓸 수 있습니다.
+            범프오더로 붙일 다른 상품이 없습니다. 상품을 2개 이상 판매할 때 쓸 수 있습니다.
           </p>
         ) : bump.enabled && (
           <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
             <div>
-              <label className={fieldLabel} htmlFor="bump-book">함께 권할 전자책</label>
+              <label className={fieldLabel} htmlFor="bump-book">함께 권할 상품</label>
               <select
                 id="bump-book"
                 value={bump.bookId}
