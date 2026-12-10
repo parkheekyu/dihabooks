@@ -127,9 +127,9 @@ type Tab = "overview" | "books" | "upsell" | "sales" | "settlements";
 
 /**
  * 추가 판매 탭은 스토어에 실제로 올라 있는 상품을 다뤄야 설정이 상품 페이지·주문서에 반영된다.
- * 데모에서는 로그인한 작가를 '마라하기'로 보고 그 작가의 전자책을 보여 준다.
+ * 데모에서는 로그인한 작가를 '그라운드'로 보고 그 작가의 전자책을 보여 준다.
  */
-const DEMO_AUTHOR = "마라하기";
+const DEMO_AUTHOR = "그라운드";
 const myStoreBooks = sampleBooks.filter((b) => b.author === DEMO_AUTHOR);
 
 const sidebarItems: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [

@@ -14,7 +14,7 @@ export const DEFAULT_AVATAR = asset("/brand/avatar-default.svg");
  * Alpha backgrounds so the chips hold up in dark mode too.
  */
 export const CATEGORY_TAG_STYLES: Record<string, string> = {
-  "기초 체력": "text-amber-600 dark:text-amber-400 bg-amber-500/10",
+  "수익화 기초": "text-amber-600 dark:text-amber-400 bg-amber-500/10",
   "유튜브": "text-rose-600 dark:text-rose-400 bg-rose-500/10",
   "AI/자동화": "text-violet-600 dark:text-violet-400 bg-violet-500/10",
   "제휴 마케팅": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",

@@ -6,6 +6,8 @@ import { CATEGORY_TAG_STYLES, CATEGORY_TAG_FALLBACK } from "@/lib/constants";
 
 export interface Book {
   id: string;
+  /** 실제 서비스의 상품 주소. dihabooks.com/book/{slug} */
+  slug?: string;
   title: string;
   author: string;
   price: number;

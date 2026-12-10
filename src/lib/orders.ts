@@ -47,17 +47,17 @@ const order = (id: string, date: string, lines: OrderLine[]): DemoOrder => ({
 
 /** 화면이 비어 보이지 않게 넣어 둔 견본 주문. 최신순. */
 const seedOrders: DemoOrder[] = [
-  order("ORD-20261208-001", "2026-12-08", [line("1", "option", 49000, "전자책 + 실전 템플릿")]),
-  order("ORD-20261207-001", "2026-12-07", [line("5", "after", 26400)]),
-  order("ORD-20261206-001", "2026-12-06", [line("5", "direct", 33000)]),
-  order("ORD-20261205-001", "2026-12-05", [line("1", "option", 99000, "전자책 + 템플릿 + 1:1 피드백")]),
-  order("ORD-20261203-002", "2026-12-03", [line("6", "after", 23200)]),
-  order("ORD-20261203-001", "2026-12-03", [line("1", "direct", 29000), line("6", "bump", 19000)]),
-  order("ORD-20261202-001", "2026-12-02", [line("1", "option", 49000, "전자책 + 실전 템플릿"), line("6", "bump", 19000)]),
-  order("ORD-20261201-001", "2026-12-01", [line("1", "direct", 29000)]),
+  order("ORD-20261208-001", "2026-12-08", [line("1", "option", 349000, "전자책 + 캐러셀 템플릿")]),
+  order("ORD-20261207-001", "2026-12-07", [line("10", "after", 239200)]),
+  order("ORD-20261206-001", "2026-12-06", [line("10", "direct", 299000)]),
+  order("ORD-20261205-001", "2026-12-05", [line("1", "option", 499000, "전자책 + 템플릿 + 1:1 피드백")]),
+  order("ORD-20261203-002", "2026-12-03", [line("20", "after", 175200)]),
+  order("ORD-20261203-001", "2026-12-03", [line("1", "direct", 299000), line("20", "bump", 149000)]),
+  order("ORD-20261202-001", "2026-12-02", [line("1", "option", 349000, "전자책 + 캐러셀 템플릿"), line("20", "bump", 149000)]),
+  order("ORD-20261201-001", "2026-12-01", [line("1", "direct", 299000)]),
 ];
 
-const KEY = "dihabooks:orders:v1";
+const KEY = "dihabooks:orders:v2";
 
 const load = (): DemoOrder[] => {
   try {

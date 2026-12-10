@@ -76,21 +76,21 @@ const defaults: OfferState = {
       baseLabel: "전자책",
       baseDescription: "웹 뷰어로 바로 읽기",
       extras: [
-        { id: "plus", label: "전자책 + 실전 템플릿", description: "채널 기획·대본 템플릿 포함", price: 49000, originalPrice: 69000 },
-        { id: "vip", label: "전자책 + 템플릿 + 1:1 피드백", description: "작가의 채널 피드백 1회", price: 99000, originalPrice: 139000 },
+        { id: "plus", label: "전자책 + 캐러셀 템플릿", description: "바로 쓰는 캐러셀 템플릿 포함", price: 349000, originalPrice: 399000 },
+        { id: "vip", label: "전자책 + 템플릿 + 1:1 피드백", description: "작가의 계정 피드백 1회", price: 499000, originalPrice: 599000 },
       ],
     },
   },
   bumps: {
     "1": {
       enabled: true,
-      bookId: "6",
-      price: 19000,
+      bookId: "20",
+      price: 149000,
       headline: "이 주문에만 드리는 추가 혜택",
-      description: "쇼츠를 사업으로 키우는 다음 단계까지 한 번에. 지금 함께 담으면 이 가격입니다.",
+      description: "인스타그램에 이어 유튜브까지 한 번에. 지금 함께 담으면 이 가격입니다.",
     },
   },
-  related: { "1": ["6"] },
+  related: { "1": ["20"] },
   promoOptOut: [],
   platform: {
     bumpEnabled: true,
@@ -103,7 +103,7 @@ const defaults: OfferState = {
 
 /* ── 저장소 ── */
 
-const KEY = "dihabooks:offers:v2";
+const KEY = "dihabooks:offers:v3";
 
 const load = (): OfferState => {
   try {

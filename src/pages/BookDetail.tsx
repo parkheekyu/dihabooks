@@ -115,7 +115,8 @@ const BookDetail = () => {
   const navigate = useNavigate();
   const { sellerProfile } = useAuth();
   const { isWished, toggleWish } = useWishlist();
-  const book = sampleBooks.find((b) => b.id === id) || sampleBooks[0];
+  // 데모의 번호 주소(/book/1)와 실제 서비스의 상품 주소(/book/ebook-ge8qtu) 둘 다 열린다.
+  const book = sampleBooks.find((b) => b.id === id || b.slug === id) || sampleBooks[0];
   const wished = isWished(book.id);
   // 결제는 주문서(/checkout)에서 끝난다. 거기서 남긴 구매 기록을 읽어 온다.
   const isPurchased = isPurchasedBook(book.id);
