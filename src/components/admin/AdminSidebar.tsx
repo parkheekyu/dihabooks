@@ -32,7 +32,13 @@ const menuItems: MenuItem[] = [
       { label: "환불/취소", id: "orders-refund" },
     ],
   },
-  { label: "프로모션", icon: Tag, id: "promotions" },
+  {
+    label: "프로모션", icon: Tag, id: "promo",
+    children: [
+      { label: "쿠폰", id: "promotions" },
+      { label: "추가 판매", id: "upsell" },
+    ],
+  },
   { label: "게시물", icon: FileText, id: "posts" },
   { label: "댓글", icon: MessageSquare, id: "comments" },
   { label: "입력폼 관리", icon: ClipboardList, id: "forms" },
@@ -61,7 +67,7 @@ interface AdminSidebarProps {
 }
 
 const AdminSidebar = ({ activeTab, onTabChange }: AdminSidebarProps) => {
-  const [expanded, setExpanded] = useState<string[]>(["products", "orders", "statistics", "settings"]);
+  const [expanded, setExpanded] = useState<string[]>(["products", "orders", "promo", "statistics", "settings"]);
 
   const toggleExpand = (id: string) => {
     setExpanded(prev =>

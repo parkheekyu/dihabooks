@@ -14,6 +14,8 @@ const read = (): string[] => {
 
 export const isPurchasedBook = (id: string) => read().includes(id);
 
+export const purchasedIds = () => read();
+
 export const markPurchased = (ids: string[]) => {
   try {
     sessionStorage.setItem(KEY, JSON.stringify([...new Set([...read(), ...ids])]));

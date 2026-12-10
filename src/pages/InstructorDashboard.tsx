@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen, TrendingUp, DollarSign, Plus, MoreVertical,
   Eye, Edit, Trash2, BarChart3, ArrowUpRight, ArrowDownRight,
-  LayoutDashboard, FileText, ShoppingBag, Receipt, Search
+  LayoutDashboard, FileText, ShoppingBag, Receipt, Search, PackagePlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,8 @@ import {
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { cn } from "@/lib/utils";
+import UpsellManager from "@/components/UpsellManager";
+import { sampleBooks } from "@/data/mockData";
 
 import hero1 from "@/assets/hero-1.jpg";
 import hero2 from "@/assets/hero-2.jpg";
@@ -121,11 +123,19 @@ const monthlySales = [
 
 const maxSales = Math.max(...monthlySales.map(m => m.amount));
 
-type Tab = "overview" | "books" | "sales" | "settlements";
+type Tab = "overview" | "books" | "upsell" | "sales" | "settlements";
+
+/**
+ * 추가 판매 탭은 스토어에 실제로 올라 있는 상품을 다뤄야 설정이 상품 페이지·주문서에 반영된다.
+ * 데모에서는 로그인한 작가를 '마라하기'로 보고 그 작가의 전자책을 보여 준다.
+ */
+const DEMO_AUTHOR = "마라하기";
+const myStoreBooks = sampleBooks.filter((b) => b.author === DEMO_AUTHOR);
 
 const sidebarItems: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "대시보드", icon: LayoutDashboard },
   { id: "books", label: "전자책 관리", icon: FileText },
+  { id: "upsell", label: "추가 판매", icon: PackagePlus },
   { id: "sales", label: "판매 내역", icon: ShoppingBag },
   { id: "settlements", label: "정산 내역", icon: Receipt },
 ];
@@ -195,6 +205,17 @@ const InstructorDashboard = () => {
 
               {activeTab === "overview" && <OverviewContent />}
               {activeTab === "books" && <BooksContent />}
+              {activeTab === "upsell" && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="hidden desktop:block text-lg font-bold">추가 판매</h2>
+                    <p className="text-sm text-muted-foreground desktop:mt-1">
+                      옵션, 범프오더, 결제 후 오퍼를 전자책별로 설정하고 성과를 확인하세요.
+                    </p>
+                  </div>
+                  <UpsellManager books={myStoreBooks} scope="author" />
+                </div>
+              )}
               {activeTab === "sales" && <SalesContent />}
               {activeTab === "settlements" && <SettlementsContent />}
             </div>

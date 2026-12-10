@@ -15,6 +15,7 @@ import AdminCustomers from "@/components/admin/AdminCustomers";
 import AdminEbooks from "@/components/admin/AdminEbooks";
 import AdminOrders from "@/components/admin/AdminOrders";
 import AdminPromotions from "@/components/admin/AdminPromotions";
+import AdminUpsell from "@/components/admin/AdminUpsell";
 import AdminPosts from "@/components/admin/AdminPosts";
 import AdminComments from "@/components/admin/AdminComments";
 import AdminForms from "@/components/admin/AdminForms";
@@ -50,7 +51,8 @@ const AdminDashboard = () => {
       "products-pending": "심사 대기",
       "orders-all": "주문 목록",
       "orders-refund": "환불/취소",
-      promotions: "프로모션",
+      promotions: "쿠폰",
+      upsell: "추가 판매",
       posts: "게시물",
       comments: "댓글",
       forms: "입력폼 관리",
@@ -76,6 +78,7 @@ const AdminDashboard = () => {
       case "orders-all": return <AdminOrders filter="all" />;
       case "orders-refund": return <AdminOrders filter="refund" />;
       case "promotions": return <AdminPromotions />;
+      case "upsell": return <AdminUpsell />;
       case "posts": return <AdminPosts />;
       case "comments": return <AdminComments />;
       case "forms": return <AdminForms />;

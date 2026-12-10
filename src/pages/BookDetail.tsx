@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DEFAULT_AVATAR } from "@/lib/constants";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { isPurchasedBook } from "@/lib/purchased";
-import { getOptions } from "@/data/offers";
+import { getOptions, useOffers } from "@/data/offers";
 
 /**
  * 상품 등록의 목차 설정에서 받은 값. page는 소제목이 시작하는 쪽이고,
@@ -119,6 +119,7 @@ const BookDetail = () => {
   const wished = isWished(book.id);
   // 결제는 주문서(/checkout)에서 끝난다. 거기서 남긴 구매 기록을 읽어 온다.
   const isPurchased = isPurchasedBook(book.id);
+  const offers = useOffers();
   const [optionId, setOptionId] = useState("");
   const [reviewPage, setReviewPage] = useState(1);
   const [reviewRating, setReviewRating] = useState(0);
@@ -256,7 +257,7 @@ const BookDetail = () => {
   };
 
   // 옵션이 있는 상품만 선택지를 보여 준다. 없으면 상품 자체의 가격을 쓴다.
-  const options = getOptions(book.id);
+  const options = getOptions(offers, book);
   const option = options.find((o) => o.id === optionId) ?? options[0];
   const price = option?.price ?? book.price;
   const originalPrice = option ? option.originalPrice : book.originalPrice;

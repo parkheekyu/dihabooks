@@ -11,6 +11,8 @@ import PageResourceFields, { type ResourceLink, type ResourceFile } from "@/comp
 import TocFields, { type TocChapter } from "@/components/TocFields";
 import { applyOutline, findVersionProblem } from "@/lib/ebookVersions";
 import EbookFileFields, { type EbookVersion } from "@/components/EbookFileFields";
+import OptionFields from "@/components/OptionFields";
+import { emptyOptionSet, validateOptionSet, type OptionSet } from "@/data/offers";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { categories } from "@/data/mockData";
@@ -27,6 +29,7 @@ const EbookForm = () => {
   const [price, setPrice] = useState("");
   const [discountPrice, setDiscountPrice] = useState("");
   const [tags, setTags] = useState("");
+  const [options, setOptions] = useState<OptionSet>(emptyOptionSet);
 
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [versions, setVersions] = useState<EbookVersion[]>([{ id: "base", label: "기본", fileName: "", size: "", base: true }]);
@@ -39,6 +42,7 @@ const EbookForm = () => {
     thumbnail: true,
     content: true,
     price: true,
+    options: true,
     file: true,
     toc: true,
     resources: true,
@@ -110,6 +114,13 @@ const EbookForm = () => {
     }
     if (!price || Number(price) <= 0) {
       toast.error("판매 가격을 입력해주세요.");
+      return;
+    }
+
+    const optionProblem = validateOptionSet(options);
+    if (optionProblem) {
+      setSections((prev) => ({ ...prev, options: true }));
+      toast.error(optionProblem);
       return;
     }
 
@@ -374,6 +385,21 @@ const EbookForm = () => {
                 </p>
               </div>
             </div>
+          </FormSection>
+
+          {/* ── 옵션 ── */}
+          <FormSection title="옵션" open={sections.options} onToggle={() => toggleSection("options")}>
+            <OptionFields
+              value={options}
+              onChange={setOptions}
+              // 할인가를 넣었으면 그 값이 실제 판매가다.
+              basePrice={
+                Number(discountPrice) > 0 && Number(discountPrice) < Number(price) ? Number(discountPrice) : Number(price) || 0
+              }
+            />
+            <p className="mt-3 text-xs text-muted-foreground">
+              범프오더와 결제 후 오퍼는 판매를 시작한 뒤 작가 대시보드의 &lsquo;추가 판매&rsquo;에서 설정할 수 있습니다.
+            </p>
           </FormSection>
 
           {/* ── 전자책 파일 (판본별) ── */}

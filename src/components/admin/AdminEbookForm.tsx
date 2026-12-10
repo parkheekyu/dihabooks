@@ -7,6 +7,8 @@ import PageResourceFields, { type ResourceLink, type ResourceFile } from "@/comp
 import TocFields, { type TocChapter } from "@/components/TocFields";
 import { applyOutline, findVersionProblem, suggestSlug, checkSlug, SHOP_ORIGIN } from "@/lib/ebookVersions";
 import EbookFileFields, { type EbookVersion } from "@/components/EbookFileFields";
+import OptionFields from "@/components/OptionFields";
+import { emptyOptionSet, validateOptionSet, type OptionSet } from "@/data/offers";
 import { categories } from "@/data/mockData";
 import { toast } from "sonner";
 
@@ -40,6 +42,8 @@ export interface NewEbook {
    * unlisted(일부공개): 목록과 검색에는 안 나오고, 주소를 아는 사람만 보고 살 수 있다.
    */
   visibility: "public" | "unlisted";
+  /** 옵션 구성. extras가 비어 있으면 옵션 없는 상품이다. */
+  options: OptionSet;
 }
 
 interface Props {
@@ -63,6 +67,7 @@ const AdminEbookForm = ({ onCancel, onSubmit, takenSlugs = [] }: Props) => {
   const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
+  const [options, setOptions] = useState<OptionSet>(emptyOptionSet);
   const [badge, setBadge] = useState("");
   const [pageCount, setPageCount] = useState("");
   const [thumb, setThumb] = useState("");
@@ -120,6 +125,8 @@ const AdminEbookForm = ({ onCancel, onSubmit, takenSlugs = [] }: Props) => {
     if (originalPrice && Number(originalPrice) < Number(price)) {
       return toast.error("정가는 판매가보다 낮을 수 없습니다.");
     }
+    const optionProblem = validateOptionSet(options);
+    if (optionProblem) return toast.error(optionProblem);
     const description = editorRef.current?.getHTML() ?? "";
     if (!description.replace(/<[^>]*>/g, "").trim()) {
       return toast.error("상세 설명을 입력해주세요.");
@@ -175,6 +182,7 @@ const AdminEbookForm = ({ onCancel, onSubmit, takenSlugs = [] }: Props) => {
       files,
       slug,
       visibility,
+      options,
     });
   };
 
@@ -278,6 +286,15 @@ const AdminEbookForm = ({ onCancel, onSubmit, takenSlugs = [] }: Props) => {
             )}
           </div>
         </div>
+      </section>
+
+      {/* 옵션 */}
+      <section className="rounded-xl border border-border p-4 tablet:p-5 space-y-3">
+        <h3 className="text-sm font-semibold">옵션</h3>
+        <OptionFields value={options} onChange={setOptions} basePrice={Number(price) || 0} />
+        <p className="text-xs text-muted-foreground">
+          범프오더와 결제 후 오퍼는 등록한 뒤 프로모션 &gt; 추가 판매에서 설정합니다.
+        </p>
       </section>
 
       {/* 상세 설명 */}
