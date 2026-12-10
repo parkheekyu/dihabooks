@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Layers, PackagePlus, Gift } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { forwardRef, useImperativeHandle, useState } from "react";
+import { Layers, PackagePlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -11,7 +10,6 @@ import {
   emptyOptionSet, emptyBump, validateOptionSet, validateBump,
   type OptionSet, type BumpConfig,
 } from "@/data/offers";
-import { useOrders, offerStats, SOURCE_LABEL, type LineSource } from "@/lib/orders";
 import { sampleBooks } from "@/data/mockData";
 import { toast } from "sonner";
 
@@ -19,29 +17,31 @@ type Scope = "author" | "admin";
 
 const won = (n: number) => `${n.toLocaleString()}원`;
 
-const sourceStyle: Record<LineSource, string> = {
-  direct: "bg-secondary text-muted-foreground",
-  option: "bg-violet-500/10 text-violet-600",
-  bump: "bg-amber-500/10 text-amber-600",
-  after: "bg-emerald-500/10 text-emerald-600",
+// 구획 모양은 들어가는 폼(관리자 상품 폼 / 작가 전자책 폼)의 구획과 맞춘다.
+const cardByScope: Record<Scope, string> = {
+  admin: "space-y-3 rounded-xl border border-border bg-background p-4 tablet:p-5",
+  author: "space-y-3 rounded-xl border border-border-subtle p-4",
 };
-
-const card = "space-y-3 rounded-xl border border-border bg-background p-4 tablet:p-5";
-const sectionTitle = "flex items-center gap-2 text-sm font-bold";
+const sectionTitle = "flex items-center gap-2 text-sm font-semibold";
 const fieldLabel = "text-[11px] font-medium text-muted-foreground";
 const selectClass =
   "mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+export type OfferSettingsHandle = {
+  /** 검사 후 저장한다. 문제가 있으면 안내를 띄우고 false를 돌려준다. */
+  save: () => boolean;
+};
+
 /**
  * 상품 하나의 판매 설정: 옵션, 범프오더.
- * 상품 수정 화면에 들어가며 작가 화면과 관리자 화면이 같이 쓴다.
+ * 상품 등록·수정 폼의 가격 아래에 끼워 넣는다. 저장 버튼은 폼의 것을 쓰므로 바깥에서 save()를 부른다.
  */
-export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope }) => {
+export const OfferSettingsForm = forwardRef<OfferSettingsHandle, { book: Book; scope: Scope }>(({ book, scope }, ref) => {
   const offers = useOffers();
   const siblings = siblingBooks(book);
   // 범프오더로 붙일 수 있는 책: 작가는 자기 다른 전자책, 관리자는 다른 모든 전자책.
   const bumpBooks = scope === "admin" ? sampleBooks.filter((b) => b.id !== book.id) : siblings;
-  const { platform } = offers;
+  const card = cardByScope[scope];
 
   const [options, setOptions] = useState<OptionSet>(offers.options[book.id] ?? emptyOptionSet());
   const [bump, setBump] = useState<BumpConfig>(offers.bumps[book.id] ?? emptyBump());
@@ -49,19 +49,24 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
   const bumpTarget = bumpBooks.find((b) => b.id === bump.bookId);
   const bumpRate = bumpTarget ? discountRate(bump.price, bumpTarget.price) : 0;
 
-  const save = () => {
-    const problem = validateOptionSet(options) ?? validateBump(bump);
-    if (problem) return toast.error(problem);
-    updateOffers((prev) => ({
-      ...prev,
-      options: { ...prev.options, [book.id]: options },
-      bumps: { ...prev.bumps, [book.id]: bump },
-    }));
-    toast.success("저장했습니다. 상품 페이지와 주문서에 바로 반영됩니다.");
-  };
+  useImperativeHandle(ref, () => ({
+    save: () => {
+      const problem = validateOptionSet(options) ?? validateBump(bump);
+      if (problem) {
+        toast.error(problem);
+        return false;
+      }
+      updateOffers((prev) => ({
+        ...prev,
+        options: { ...prev.options, [book.id]: options },
+        bumps: { ...prev.bumps, [book.id]: bump },
+      }));
+      return true;
+    },
+  }));
 
   return (
-    <div className="space-y-4">
+    <div className={scope === "admin" ? "space-y-5" : "space-y-4"}>
       {/* 1. 옵션 */}
       <section className={card}>
         <h2 className={sectionTitle}><Layers className="h-4 w-4 text-muted-foreground" /> 옵션</h2>
@@ -89,11 +94,6 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
           {scope === "admin" ? "상품 하나를 골라 특가로 붙일 수 있습니다." : "내 다른 상품 가운데 하나를 특가로 붙일 수 있습니다."}{" "}
           설정하지 않으면 주문서에 범프오더가 나오지 않습니다.
         </p>
-        {!platform.bumpEnabled && (
-          <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
-            지금은 관리자가 범프오더를 꺼 두어 주문서에 나오지 않습니다. 설정은 저장해 둘 수 있습니다.
-          </p>
-        )}
         {bumpBooks.length === 0 ? (
           <p className="rounded-lg bg-secondary/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
             범프오더로 붙일 다른 상품이 없습니다. 상품을 2개 이상 판매할 때 쓸 수 있습니다.
@@ -159,74 +159,7 @@ export const OfferSettingsForm = ({ book, scope }: { book: Book; scope: Scope })
           </div>
         )}
       </section>
-
-      <div className="flex justify-end">
-        <Button onClick={save}>저장</Button>
-      </div>
     </div>
   );
-};
-
-/** 옵션·범프오더·결제 후 추천의 성과. bookIds를 주면 그 상품들만 센다. */
-export const UpsellStats = ({ bookIds }: { bookIds?: string[] }) => {
-  const { platform } = useOffers();
-  const orders = useOrders();
-  const stats = offerStats(orders, bookIds);
-
-  const cards = [
-    { icon: Layers, label: "옵션 판매", count: stats.option.count, revenue: stats.option.revenue, note: "추가 옵션으로 팔린 건" },
-    { icon: PackagePlus, label: "범프오더", count: stats.bump.count, revenue: stats.bump.revenue, note: `주문서에서 함께 담은 비율 ${stats.bump.rate}%` },
-    { icon: Gift, label: "결제 후 추천", count: stats.after.count, revenue: stats.after.revenue, note: "결제 완료 화면의 추천으로 팔린 건" },
-  ];
-
-  return (
-    <div className="space-y-6">
-      {/* 성과 */}
-      <div>
-        <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
-          {cards.map((c) => (
-            <div key={c.label} className="rounded-xl border border-border bg-background p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{c.label}</span>
-                <c.icon className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <p className="text-xl font-bold">{won(c.revenue)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{c.count}건 · {c.note}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          견본 주문과 이 브라우저에서 결제한 데모 주문을 합친 값입니다. 금액은 쿠폰 적용 전 기준입니다.
-        </p>
-      </div>
-
-
-      {/* 최근 내역 */}
-      <div>
-        <h3 className="mb-3 text-sm font-semibold">최근 추가 판매</h3>
-        {stats.recent.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-            아직 옵션·범프오더·결제 후 추천으로 팔린 내역이 없습니다.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-background">
-            {stats.recent.slice(0, 8).map((r, i) => (
-              <li key={`${r.orderId}-${i}`} className="flex items-center gap-3 px-4 py-3">
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${sourceStyle[r.line.source]}`}>
-                  {SOURCE_LABEL[r.line.source]}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{r.line.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {r.date} · {r.orderId}{r.line.note && ` · ${r.line.note}`}
-                  </p>
-                </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{won(r.line.price)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-};
+});
+OfferSettingsForm.displayName = "OfferSettingsForm";

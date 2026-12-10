@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, ShieldCheck, PenLine, Package, Ticket, House, ShoppingCart, Star,
@@ -10,9 +10,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import AdminUpsell from "@/components/admin/AdminUpsell";
-import ProductEdit from "@/components/ProductEdit";
-import { UpsellStats } from "@/components/OfferSettings";
+import { OfferSettingsForm, type OfferSettingsHandle } from "@/components/OfferSettings";
+import { sampleBooks } from "@/data/mockData";
+import { toast } from "sonner";
 
 import AdminOverview from "@/live/AdminOverview";
 import AdminMembers from "@/live/AdminMembers";
@@ -20,7 +20,7 @@ import AdminStaff from "@/live/AdminStaff";
 import AdminAuthors from "@/live/AdminAuthors";
 import AdminAuthorApplications from "@/live/AdminAuthorApplications";
 import AdminEbooks from "@/live/AdminEbooks";
-import AdminEbookNew from "@/live/AdminEbookNew";
+import AdminEbookForm from "@/live/AdminEbookForm";
 import AdminCoupons from "@/live/AdminCoupons";
 import AdminHome from "@/live/AdminHome";
 import AdminOrders from "@/live/AdminOrders";
@@ -42,8 +42,7 @@ import AdminSettingsHeaderFooter from "@/live/AdminSettingsHeaderFooter";
 /**
  * 관리자 화면. 메뉴 구성과 주소(/admin/...)는 실제 서비스와 같다.
  * 각 화면은 src/live 아래에 운영 화면을 옮겨 둔 것이고, 회원·주문·매출 데이터만 견본이다.
- * 데모에서 새로 만든 것은 NEW 표시가 붙은 메뉴와 상품 수정 화면(/admin/ebooks/:id/edit)이다.
- * 옵션·범프오더처럼 상품에 붙는 설정은 상품 수정 화면에서 한다.
+ * 상품 수정(/admin/ebooks/:id/edit)은 운영 화면의 상품 폼에 옵션·범프오더 구획을 더한 것이다.
  */
 type Item = { label: string; to: string; isNew?: boolean };
 type Entry = Item & { icon: LucideIcon } | { label: string; icon: LucideIcon; children: Item[] };
@@ -84,7 +83,6 @@ const menu: Entry[] = [
       { label: "매출 분석", to: "/admin/statistics/sales" },
       { label: "유입 분석", to: "/admin/statistics/traffic" },
       { label: "페이지 분석", to: "/admin/statistics/pages" },
-      { label: "추가 판매 분석", to: "/admin/statistics/upsell", isNew: true },
     ],
   },
   { label: "1:1 문의", icon: MessageCircleQuestion, to: "/admin/inquiries" },
@@ -95,27 +93,38 @@ const menu: Entry[] = [
       { label: "일반", to: "/admin/settings" },
       { label: "SEO", to: "/admin/settings/seo" },
       { label: "헤더/푸터", to: "/admin/settings/header-footer" },
-      { label: "추가 판매", to: "/admin/settings/upsell", isNew: true },
     ],
   },
 ];
 
-/* 데모에서 새로 만든 화면. 운영 화면의 제목 모양을 따른다. */
-const UpsellStatsPage = () => (
-  <div className="max-w-5xl">
-    <h1 className="text-2xl font-bold">추가 판매 분석</h1>
-    <p className="mb-6 mt-2 text-sm text-zinc-500">옵션, 범프오더, 결제 후 추천으로 팔린 건수와 매출입니다.</p>
-    <UpsellStats />
-  </div>
-);
+/**
+ * 상품 수정. 운영 화면의 상품 폼에 상품 값을 채우고, 가격 아래에 옵션·범프오더를 끼워 넣는다.
+ * 폼의 저장 버튼 하나로 저장한다. 데모에서 실제로 저장되는 것은 옵션·범프오더뿐이다.
+ */
+const EbookEdit = ({ bookId }: { bookId: string }) => {
+  const book = sampleBooks.find((b) => b.id === bookId);
+  const offerRef = useRef<OfferSettingsHandle>(null);
 
-const UpsellRulesPage = () => (
-  <>
-    <h1 className="text-2xl font-bold">추가 판매 설정</h1>
-    <p className="mb-6 mt-2 text-sm text-zinc-500">범프오더와 결제 후 추천에 사이트 전체로 적용되는 규칙입니다.</p>
-    <AdminUpsell />
-  </>
-);
+  if (!book) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-muted-foreground">상품을 찾을 수 없습니다.</p>
+        <Link to="/admin/ebooks" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">상품 관리로</Link>
+      </div>
+    );
+  }
+
+  return (
+    <AdminEbookForm
+      key={book.id}
+      book={book}
+      offerSlot={<OfferSettingsForm ref={offerRef} book={book} scope="admin" />}
+      onSave={() => {
+        if (offerRef.current?.save()) toast.success("저장했습니다. 옵션과 범프오더가 상품 페이지와 주문서에 반영됩니다.");
+      }}
+    />
+  );
+};
 
 const pages: Record<string, ComponentType> = {
   "/admin": AdminOverview,
@@ -124,7 +133,7 @@ const pages: Record<string, ComponentType> = {
   "/admin/authors": AdminAuthors,
   "/admin/author-applications": AdminAuthorApplications,
   "/admin/ebooks": AdminEbooks,
-  "/admin/ebooks/new": AdminEbookNew,
+  "/admin/ebooks/new": AdminEbookForm,
   "/admin/coupons": AdminCoupons,
   "/admin/home": AdminHome,
   "/admin/orders": AdminOrders,
@@ -136,13 +145,11 @@ const pages: Record<string, ComponentType> = {
   "/admin/statistics/sales": AdminStatsSales,
   "/admin/statistics/traffic": AdminStatsTraffic,
   "/admin/statistics/pages": AdminStatsPages,
-  "/admin/statistics/upsell": UpsellStatsPage,
   "/admin/inquiries": AdminInquiries,
   "/admin/integrations": AdminIntegrations,
   "/admin/settings": AdminSettings,
   "/admin/settings/seo": AdminSettingsSeo,
   "/admin/settings/header-footer": AdminSettingsHeaderFooter,
-  "/admin/settings/upsell": UpsellRulesPage,
 };
 
 const NewTag = () => (
@@ -259,7 +266,7 @@ const AdminDashboard = () => {
           </div>
 
           <main className="live-static p-4 desktop:p-6">
-            {editId ? <ProductEdit bookId={editId} scope="admin" backTo="/admin/ebooks" /> : <Page />}
+            {editId ? <EbookEdit bookId={editId} /> : <Page />}
           </main>
         </div>
       </div>

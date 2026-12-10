@@ -1,22 +1,22 @@
-import type { ComponentType } from "react";
+import { useRef, type ComponentType } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, BookOpen, ShoppingBag, Receipt, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InstructorBookList from "@/components/InstructorBookList";
-import ProductEdit from "@/components/ProductEdit";
-import { UpsellStats } from "@/components/OfferSettings";
+import { OfferSettingsForm, type OfferSettingsHandle } from "@/components/OfferSettings";
+import { toast } from "sonner";
 import { sampleBooks } from "@/data/mockData";
 
 import InstructorOverview from "@/live/InstructorOverview";
 import InstructorSales from "@/live/InstructorSales";
 import InstructorSettlement from "@/live/InstructorSettlement";
-import InstructorBookNew from "@/live/InstructorBookNew";
+import InstructorBookForm from "@/live/InstructorBookForm";
 
 /**
  * 작가 대시보드. 메뉴 구성과 주소(/instructor/...)는 실제 서비스와 같고,
  * 각 화면은 src/live 아래에 운영 화면(판매자 테스트 계정 기준)을 옮겨 둔 것이다.
  * 실제 서비스처럼 사이트 헤더·푸터 없이 사이드바와 본문만 있다.
- * 전자책 목록과 수정 화면만 데모에서 직접 만든 것으로, 옵션·범프오더 설정이 여기에 들어간다.
+ * 전자책 목록은 데모에서 직접 만들었고, 수정 화면은 운영 화면의 폼에 옵션·범프오더 구획을 더한 것이다.
  */
 
 /**
@@ -29,16 +29,32 @@ const wrap = "mx-auto w-full max-w-6xl px-4 py-6 tablet:px-8 tablet:py-9 desktop
 
 const BooksPage = () => <InstructorBookList books={myStoreBooks} />;
 
-/** 판매 내역 아래에 옵션·범프오더·결제 후 추천으로 팔린 몫을 따로 보여 준다. */
-const SalesPage = () => (
-  <>
-    <InstructorSales />
-    <div className={`${wrap} !pt-0`}>
-      <h2 className="mb-3 text-base font-bold">옵션 · 범프오더 · 결제 후 추천 성과</h2>
-      <UpsellStats bookIds={myStoreBooks.map((b) => b.id)} />
-    </div>
-  </>
-);
+/** 전자책 수정. 운영 화면의 전자책 폼에 값을 채우고, 가격 아래에 옵션·범프오더를 끼워 넣는다. */
+const BookEdit = ({ bookId }: { bookId: string }) => {
+  // 내 전자책만 고칠 수 있다.
+  const book = myStoreBooks.find((b) => b.id === bookId);
+  const offerRef = useRef<OfferSettingsHandle>(null);
+
+  if (!book) {
+    return (
+      <div className={`${wrap} text-center`}>
+        <p className="py-10 text-sm text-muted-foreground">전자책을 찾을 수 없습니다.</p>
+        <Link to="/instructor/books" className="text-sm font-semibold text-primary hover:underline">전자책 관리로</Link>
+      </div>
+    );
+  }
+
+  return (
+    <InstructorBookForm
+      key={book.id}
+      book={book}
+      offerSlot={<OfferSettingsForm ref={offerRef} book={book} scope="author" />}
+      onSave={() => {
+        if (offerRef.current?.save()) toast.success("저장했습니다. 옵션과 범프오더가 상품 페이지와 주문서에 반영됩니다.");
+      }}
+    />
+  );
+};
 
 const nav: { label: string; to: string; icon: LucideIcon; isNew?: boolean }[] = [
   { label: "대시보드", to: "/instructor", icon: LayoutDashboard },
@@ -50,8 +66,8 @@ const nav: { label: string; to: string; icon: LucideIcon; isNew?: boolean }[] = 
 const pages: Record<string, ComponentType> = {
   "/instructor": InstructorOverview,
   "/instructor/books": BooksPage,
-  "/instructor/books/new": InstructorBookNew,
-  "/instructor/sales": SalesPage,
+  "/instructor/books/new": InstructorBookForm,
+  "/instructor/sales": InstructorSales,
   "/instructor/settlement": InstructorSettlement,
 };
 
@@ -99,13 +115,7 @@ const InstructorDashboard = () => {
         </aside>
         {/* 옮겨 온 화면은 본문 여백(max-w-6xl 래퍼)까지 포함하고 있다. */}
         <main className="live-static min-w-0 flex-1">
-          {editId ? (
-            <div className={wrap}>
-              <ProductEdit bookId={myStoreBooks.some((b) => b.id === editId) ? editId : ""} scope="author" backTo="/instructor/books" />
-            </div>
-          ) : (
-            <Page />
-          )}
+          {editId ? <BookEdit bookId={editId} /> : <Page />}
         </main>
       </div>
     </div>
